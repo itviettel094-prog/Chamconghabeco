@@ -196,6 +196,7 @@
     <div class="card-body">
       <div class="badge" id="badge">Chế độ admin: được chọn ngày làm việc</div>
       <div id="gioToggleWrap" style="display:none;align-items:center;justify-content:center;gap:8px;margin:-2px 0 8px;font-size:12px;font-weight:600;color:#28a745"><span>Cho phép sửa giờ làm việc</span><label class="sw"><input type="checkbox" id="gioToggle"><span class="sl"></span></label></div>
+      <div id="ngayToggleWrap" style="display:none;align-items:center;justify-content:center;gap:8px;margin:-2px 0 8px;font-size:12px;font-weight:600;color:#28a745"><span>Cho phép mọi người chọn ngày</span><label class="sw"><input type="checkbox" id="ngayToggle"><span class="sl"></span></label></div>
       <form id="form">
         <div class="row">
           <div>
@@ -457,7 +458,29 @@
       window.google = { script: { run: runner(null, null) } };
     })();
 
-    let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "";
+    let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNgay = false;
+
+    function apDungKhoaNgay() {
+      document.getElementById("ngay").disabled = !(adminToken || choPhepChonNgay);
+    }
+    document.getElementById("ngayToggle").addEventListener("change", function() {
+      const cb = this, bat = cb.checked;
+      showProcessingOverlay("Đang cập nhật quyền chọn ngày...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          if (res.ok) {
+            choPhepChonNgay = bat;
+            apDungKhoaNgay();
+            showPill(bat ? "🔓" : "🔒", bat ? "Mọi người được chọn ngày làm việc" : "Chỉ admin được chọn ngày làm việc", bat ? "pill-blue" : "pill-orange", 2500);
+          } else { cb.checked = !bat; showToast(res.message, true); }
+        })
+        .withFailureHandler(function(err) {
+          hideProcessingOverlay(); cb.checked = !bat;
+          showToast("Lỗi: " + err.message, true);
+        })
+        .adminDatChoPhepChonNgay(adminToken, bat);
+    });
 
     function apDungKhoaGio() {
       const mo = !!adminToken && document.getElementById("gioToggle").checked;
@@ -741,6 +764,8 @@
         supPg = d.supPg || {};
         cuaHang = d.cuaHang || {};
         document.getElementById("ngay").value = d.ngayIso;
+        choPhepChonNgay = !!d.choPhepChonNgay;
+        apDungKhoaNgay();
         Object.keys(supPg).sort().forEach(s => themOption(document.getElementById("sup"), s));
         Object.keys(cuaHang).sort().forEach(c => themOption(document.getElementById("noiLamViec"), c));
         (d.chuongTrinh || []).forEach(ct => themOption(document.getElementById("chuongTrinh"), ct));
@@ -934,7 +959,9 @@
     const modalDuyet = document.getElementById("modalDuyet");
 
     function batCheDoAdmin(bat) {
-      document.getElementById("ngay").disabled = !bat;
+      apDungKhoaNgay();
+      document.getElementById("ngayToggleWrap").style.display = bat ? "flex" : "none";
+      document.getElementById("ngayToggle").checked = choPhepChonNgay;
       document.getElementById("badge").style.display = bat ? "block" : "none";
       document.getElementById("btnDuyet").style.display = bat ? "block" : "none";
 
@@ -972,6 +999,8 @@
         showPill("👋", "Đã đăng xuất admin", "pill-orange", 2500);
         google.script.run.withSuccessHandler(function(d) {
           document.getElementById("ngay").value = d.ngayIso;
+          choPhepChonNgay = !!d.choPhepChonNgay;
+          apDungKhoaNgay();
         }).layDuLieuForm();
         return;
       }
