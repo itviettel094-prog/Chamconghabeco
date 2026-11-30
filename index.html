@@ -43,7 +43,7 @@
     #modalDoiMk.show { display:flex; }
 
     #btnDuyet { display:none; background:#fff; color:#28a745; border:1.5px solid #28a745; }
-    #btnXemBang { display:none; background:#fff; color:#28a745; border:1.5px solid #28a745; }
+    #btnXemBang { display:block; background:#fff; color:#28a745; border:1.5px solid #28a745; }
     #modalDuyet { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; }
     #modalDuyet.show { display:flex; }
     #modalDuyet .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
@@ -235,10 +235,11 @@
           <button type="submit" id="btnSubmit">Gửi chấm công</button>
           <button type="button" id="btnDkPG" class="btnVien">Đăng ký</button>
         </div>
+        <button type="button" id="btnXemBang" class="btnVien">📊 Xem bảng chấm công</button>
       </form>
 
       <button type="button" id="btnDuyet">Duyệt chấm công</button>
-      <button type="button" id="btnXemBang">Xem bảng chấm công</button>
+
       <button type="button" id="btnChuongTrinh" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý chương trình</button>
       <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
 
@@ -936,7 +937,7 @@
       document.getElementById("ngay").disabled = !bat;
       document.getElementById("badge").style.display = bat ? "block" : "none";
       document.getElementById("btnDuyet").style.display = bat ? "block" : "none";
-      document.getElementById("btnXemBang").style.display = bat ? "block" : "none";
+
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("gioToggleWrap").style.display = bat ? "flex" : "none";
@@ -1491,11 +1492,17 @@
       xbTieuDe.textContent = cheDo === "ct" ? "Phiếu công chi tiết" : "Xem bảng chấm công";
     }
 
+    function xbGoiServer(tenAdmin, tenCongKhai, argsCongKhai, ok, loi) {
+      const r = google.script.run.withSuccessHandler(ok).withFailureHandler(loi);
+      if (adminToken) r[tenAdmin].apply(r, [adminToken].concat(argsCongKhai));
+      else r[tenCongKhai].apply(r, argsCongKhai);
+    }
+
     function xbTaiDanhSachBang() {
       xbVeCheDo("ds");
       xbNoiDung.textContent = "Đang tải...";
-      google.script.run
-        .withSuccessHandler(function(res) {
+      xbGoiServer("adminLayDanhSachBangCong", "congKhaiLayDanhSachBangCong", [],
+        function(res) {
           if (!res.ok) { xbNoiDung.textContent = ""; xbBaoLoi(res.message); return; }
           xbSelect.innerHTML = "";
           if (!res.ds.length) { xbBang = null; xbNoiDung.textContent = "Chưa có bảng chấm công nào (cần duyệt ít nhất 1 đăng ký)."; return; }
@@ -1506,22 +1513,20 @@
             xbSelect.appendChild(opt);
           });
           xbTaiBang(xbSelect.value);
-        })
-        .withFailureHandler(function(err) { xbNoiDung.textContent = ""; xbBaoLoi("Lỗi: " + err.message); })
-        .adminLayDanhSachBangCong(adminToken);
+        },
+        function(err) { xbNoiDung.textContent = ""; xbBaoLoi("Lỗi: " + err.message); });
     }
 
     function xbTaiBang(ten) {
       xbVeCheDo("ds");
       xbNoiDung.textContent = "Đang tải...";
-      google.script.run
-        .withSuccessHandler(function(res) {
+      xbGoiServer("adminLayBangCong", "congKhaiLayBangCong", [ten],
+        function(res) {
           if (!res.ok) { xbNoiDung.textContent = ""; xbBaoLoi(res.message); return; }
           xbBang = res;
           xbVeDanhSach();
-        })
-        .withFailureHandler(function(err) { xbNoiDung.textContent = ""; xbBaoLoi("Lỗi: " + err.message); })
-        .adminLayBangCong(adminToken, ten);
+        },
+        function(err) { xbNoiDung.textContent = ""; xbBaoLoi("Lỗi: " + err.message); });
     }
 
     // ----- Bảng lưới trên màn hình -----
@@ -1932,15 +1937,14 @@
       const r = xbBang.rows[Number(cell.getAttribute("data-i"))];
       if (!r) return;
       showProcessingOverlay("Đang tải chi tiết: " + r.pg + "...");
-      google.script.run
-        .withSuccessHandler(function(res) {
+      xbGoiServer("adminLayChiTietCong", "congKhaiLayChiTietCong", [xbBang.ten, r.sup, r.pg],
+        function(res) {
           hideProcessingOverlay();
           if (!res.ok) { xbBaoLoi(res.message); return; }
           xbVeChiTiet(res);
           showPill("👤", "Phiếu công: <b>" + escHtml(r.pg) + "</b>", "pill-blue", 2500);
-        })
-        .withFailureHandler(function(err) { hideProcessingOverlay(); xbBaoLoi("Lỗi: " + err.message); })
-        .adminLayChiTietCong(adminToken, xbBang.ten, r.sup, r.pg);
+        },
+        function(err) { hideProcessingOverlay(); xbBaoLoi("Lỗi: " + err.message); });
     });
 
     // =====================================================================
