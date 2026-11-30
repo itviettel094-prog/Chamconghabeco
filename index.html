@@ -35,6 +35,11 @@
     .box .btns button { margin-top:14px; }
     .box .huy { background:#e5e7eb; color:#374151; }
     .ok { color:#16a34a; } .err { color:#dc2626; }
+    .pwWrap { position:relative; }
+    .pwWrap input { padding-right:38px; }
+    .pwEye { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:30px; height:28px; margin:0; padding:0; background:transparent !important; color:#28a745 !important; border:none; border-radius:6px; font-size:16px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .pwEye:hover { background:rgba(40,167,69,.12) !important; }
+    .pwEye.on { opacity:.55; }
 
     .tabBtn { flex:1; text-align:center; padding:6px 4px; cursor:pointer; font-size:.8rem; font-weight:700; color:#6b7280; border-bottom:2px solid transparent; }
     .tabBtn.tabOn { color:var(--primary); border-bottom-color:var(--primary); }
@@ -259,7 +264,7 @@
 
       <div id="panelMatKhau">
         <label>Mật khẩu</label>
-        <input type="password" id="matKhau" autocomplete="off">
+        <div class="pwWrap"><input type="password" id="matKhau" autocomplete="off"><button type="button" class="pwEye" data-target="matKhau">👁</button></div>
         <div class="btns">
           <button type="button" class="huy" id="btnHuy">Hủy</button>
           <button type="button" id="btnDangNhap">Đăng nhập</button>
@@ -291,9 +296,9 @@
       <h3>Đổi mật khẩu admin</h3>
       <small>Đây là lần đăng nhập đầu tiên (hoặc bạn đang dùng mật khẩu mặc định). Vui lòng đặt mật khẩu mới trước khi tiếp tục.</small>
       <label style="margin-top:14px">Mật khẩu mới (tối thiểu 6 ký tự)</label>
-      <input type="password" id="mkMoi" autocomplete="off">
+      <div class="pwWrap"><input type="password" id="mkMoi" autocomplete="off"><button type="button" class="pwEye" data-target="mkMoi">👁</button></div>
       <label>Nhập lại mật khẩu mới</label>
-      <input type="password" id="mkMoiLai" autocomplete="off">
+      <div class="pwWrap"><input type="password" id="mkMoiLai" autocomplete="off"><button type="button" class="pwEye" data-target="mkMoiLai">👁</button></div>
       <div class="btns">
         <button type="button" id="btnLuuMkMoi">Lưu mật khẩu mới</button>
       </div>
@@ -380,7 +385,7 @@
     <div class="box">
       <h3>Admin mở khóa</h3>
       <label>Mật khẩu admin</label>
-      <input type="password" id="mkMoKhoa" autocomplete="off">
+      <div class="pwWrap"><input type="password" id="mkMoKhoa" autocomplete="off"><button type="button" class="pwEye" data-target="mkMoKhoa">👁</button></div>
       <div class="btns">
         <button type="button" class="huy" id="btnHuyMoKhoa">Hủy</button>
         <button type="button" id="btnXacNhanMoKhoa">Mở khóa</button>
@@ -725,7 +730,7 @@
         icon.style.transform = "scale(1.25)";
         giu = setTimeout(function() {
           icon.style.transform = "scale(1)";
-          document.getElementById("mkMoKhoa").value = "";
+          document.getElementById("mkMoKhoa").value = ""; anLaiTatCaMatKhau();
           document.getElementById("modalMoKhoa").classList.add("show");
         }, 3000);
       }
@@ -981,6 +986,7 @@
     }
 
     function moModalDangNhap() {
+      anLaiTatCaMatKhau();
       document.getElementById("matKhau").value = "";
       document.getElementById("otpEmail").value = "";
       document.getElementById("otpMa").value = "";
@@ -1021,6 +1027,7 @@
     document.getElementById("tabOtp").addEventListener("click", function() { chonTab("otp"); });
 
     function xuLySauDangNhap(res) {
+      anLaiTatCaMatKhau();
       adminToken = res.token;
       modal.classList.remove("show");
       if (res.batBuocDoiMatKhau) {
@@ -1131,6 +1138,23 @@
         })
         .doiMatKhauAdmin(adminToken, mk1);
     });
+
+    // ===== Nút con mắt hiện/ẩn mật khẩu =====
+    document.addEventListener("click", function(e) {
+      const b = e.target.closest(".pwEye");
+      if (!b) return;
+      const inp = document.getElementById(b.getAttribute("data-target"));
+      if (!inp) return;
+      const hien = inp.type === "password";
+      inp.type = hien ? "text" : "password";
+      b.textContent = hien ? "🙈" : "👁";
+      b.classList.toggle("on", hien);
+      inp.focus();
+    });
+    function anLaiTatCaMatKhau() {
+      document.querySelectorAll(".pwWrap input").forEach(function(i) { i.type = "password"; });
+      document.querySelectorAll(".pwEye").forEach(function(b) { b.textContent = "👁"; b.classList.remove("on"); });
+    }
 
     // ===== Ghi lịch sử truy cập =====
     google.script.run.ghiTruyCap({
