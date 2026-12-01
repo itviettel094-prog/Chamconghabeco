@@ -252,6 +252,9 @@
         <label>Địa chỉ</label>
         <input type="text" id="diaChi" readonly placeholder="Tự động hiện khi chọn cửa hàng">
 
+        <label>Ghi chú (không bắt buộc)</label>
+        <input type="text" id="ghiChu" maxlength="300" autocomplete="off" placeholder="Nhập ghi chú nếu có">
+
         <label>Giờ làm việc</label>
         <div class="row">
           <div><small>Từ</small><input type="time" id="gioBatDau" class="nenXanh" required disabled></div>
@@ -1089,6 +1092,7 @@ function themOption(select, text) {
         noiLamViec: document.getElementById("noiLamViec").value,
         ngay: document.getElementById("ngay").value,
         adminToken: adminToken,
+        ghiChu: document.getElementById("ghiChu").value.trim(),
         gioBatDau: document.getElementById("gioBatDau").value,
         gioKetThuc: document.getElementById("gioKetThuc").value
       };
@@ -1910,6 +1914,7 @@ function themOption(select, text) {
               + '<div>🏷️ ' + escHtml(d.chuongTrinh) + '</div>'
               + '<div>📅 ' + escHtml(d.ngay) + '</div>'
               + '<div>📍 ' + escHtml(d.noiLamViec) + '</div>'
+              + (d.ghiChu ? '<div>📝 ' + escHtml(d.ghiChu) + '</div>' : '')
               + '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><small>Giờ:</small>'
               + '<input type="time" class="gioBD" style="padding:4px" value="' + escHtml(d.gioBatDau) + '">'
               + '<small>-</small><input type="time" class="gioKT" style="padding:4px" value="' + escHtml(d.gioKetThuc) + '"></div>'
