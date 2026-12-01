@@ -219,8 +219,10 @@
     <div id="userStrip" style="display:none;background:#fff;color:#28a745;font-size:.68rem;text-align:center;padding:3px 6px;border-bottom:1px solid #d0e8d5"></div>
     <div class="card-body">
       <div class="badge" id="badge">Chế độ admin: được chọn ngày làm việc</div>
-      <div id="gioToggleWrap" style="display:none;align-items:center;justify-content:center;gap:8px;margin:-2px 0 8px;font-size:12px;font-weight:600;color:#28a745"><span>Cho phép sửa giờ làm việc</span><label class="sw"><input type="checkbox" id="gioToggle"><span class="sl"></span></label></div>
-      <div id="ngayToggleWrap" style="display:none;align-items:center;justify-content:center;gap:8px;margin:-2px 0 8px;font-size:12px;font-weight:600;color:#28a745"><span>Cho phép mọi người chọn ngày</span><label class="sw"><input type="checkbox" id="ngayToggle"><span class="sl"></span></label></div>
+      <div id="toggleWrap" style="display:none;align-items:center;justify-content:center;gap:12px;margin:-2px 0 8px;font-size:11px;font-weight:600;color:#28a745;flex-wrap:wrap">
+        <div id="gioToggleWrap" style="display:flex;align-items:center;gap:5px"><span>Sửa giờ</span><label class="sw" style="width:34px;height:18px"><input type="checkbox" id="gioToggle"><span class="sl" style="border-radius:18px"></span></label></div>
+        <div id="ngayToggleWrap" style="display:flex;align-items:center;gap:5px"><span>Mọi người chọn ngày</span><label class="sw" style="width:34px;height:18px"><input type="checkbox" id="ngayToggle"><span class="sl" style="border-radius:18px"></span></label></div>
+      </div>
       <form id="form">
         <div class="row">
           <div>
@@ -652,6 +654,8 @@ let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNga
       const mo = !!adminToken && document.getElementById("gioToggle").checked;
       document.getElementById("gioBatDau").disabled = !mo;
       document.getElementById("gioKetThuc").disabled = !mo;
+      document.getElementById("gioToggle").disabled = !adminToken;
+      document.getElementById("ngayToggle").disabled = !adminToken;
     }
     document.getElementById("gioToggle").addEventListener("change", function() {
       apDungKhoaGio();
@@ -1186,7 +1190,6 @@ function themOption(select, text) {
 
     function batCheDoAdmin(bat) {
       apDungKhoaNgay();
-      document.getElementById("ngayToggleWrap").style.display = bat ? "flex" : "none";
       document.getElementById("ngayToggle").checked = choPhepChonNgay;
       document.getElementById("badge").style.display = bat ? "block" : "none";
       document.getElementById("btnDuyet").style.display = bat ? "block" : "none";
@@ -1195,7 +1198,7 @@ function themOption(select, text) {
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
       document.getElementById("btnDoiMk").style.display = bat ? "block" : "none";
-      document.getElementById("gioToggleWrap").style.display = bat ? "flex" : "none";
+      document.getElementById("toggleWrap").style.display = bat ? "flex" : "none";
       if (!bat) { document.getElementById("gioToggle").checked = false; }
       apDungKhoaGio();
       if (!bat) {
