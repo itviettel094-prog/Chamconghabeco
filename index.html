@@ -1750,6 +1750,18 @@ function themOption(select, text) {
           google.script.run.withSuccessHandler(ra).withFailureHandler(ra).dangXuatNguoiDung();
           setTimeout(ra, 2500);
         });
+
+        // Super Admin: tự động cấp quyền quản trị, không cần mật khẩu/OTP
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.ok && res.token) {
+              adminToken = res.token;
+              batCheDoAdmin(true);
+              showPill("👑", "Siêu Admin: đã tự động vào chế độ quản trị", "pill-blue", 3000);
+            }
+          })
+          .withFailureHandler(function() {})
+          .layTokenAdminTuDong();
       }
     })();
 
