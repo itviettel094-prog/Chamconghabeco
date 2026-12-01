@@ -797,7 +797,45 @@
       if (ov) ov.remove();
     }
 
-    function themOption(select, text) {
+    const UU_TIEN_SUP = ["Đặng Minh Ngọc", "Trần Thị Dung", "Nguyễn Ngọc Tài"];
+const UU_TIEN_CH = ["Sáng Điển", "TẠP HÓA PHƯƠNG QUYÊN", "TẠP HÓA BẨY CHÍN", "NGỌC HẢI Đổi Thành ATD Mart", "Tạp Hoá Thu Hương", "Tạp Hóa Hường Trường", "Tạp Hóa Định Hạnh", "Tạp Hóa Hòa Huệ Mart", "CHUYỂN TUYẾT"];
+const MAU_CAU_VONG = ["#e53935", "#fb8c00", "#43a047", "#1e88e5", "#8e24aa", "#d81b60", "#00897b", "#f4511e", "#6d4c41"];
+
+function chuanKhoa(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function themDsUuTien(select, ds, uuTien) {
+  const khoa = uuTien.map(chuanKhoa);
+  const dau = [], con = [];
+  ds.forEach(function(t) {
+    const i = khoa.indexOf(chuanKhoa(t));
+    if (i >= 0) dau.push({ t: t, i: i }); else con.push(t);
+  });
+  dau.sort(function(a, b) { return a.i - b.i; });
+  con.sort(function(a, b) { return a.localeCompare(b, "vi"); });
+  dau.forEach(function(x, n) {
+    const opt = document.createElement("option");
+    opt.value = x.t; opt.textContent = "★ " + x.t;
+    const mau = MAU_CAU_VONG[n % MAU_CAU_VONG.length];
+    opt.style.color = mau; opt.style.fontWeight = "bold"; opt.dataset.mau = mau;
+    select.appendChild(opt);
+  });
+  con.forEach(function(t) { themOption(select, t); });
+}
+
+document.addEventListener("change", function(e) {
+  if (e.target.tagName !== "SELECT") return;
+  const o = e.target.selectedOptions[0];
+  e.target.style.color = (o && o.dataset.mau) ? o.dataset.mau : "";
+});
+document.getElementById("form").addEventListener("reset", function() {
+  setTimeout(function() {
+    ["sup", "pg", "noiLamViec"].forEach(function(id) { document.getElementById(id).style.color = ""; });
+  }, 0);
+});
+
+function themOption(select, text) {
       const opt = document.createElement("option");
       opt.value = text; opt.textContent = text;
       select.appendChild(opt);
@@ -913,8 +951,8 @@
         document.getElementById("ngay").value = d.ngayIso;
         choPhepChonNgay = !!d.choPhepChonNgay;
         apDungKhoaNgay();
-        Object.keys(supPg).sort().forEach(s => themOption(document.getElementById("sup"), s));
-        Object.keys(cuaHang).sort().forEach(c => themOption(document.getElementById("noiLamViec"), c));
+        themDsUuTien(document.getElementById("sup"), Object.keys(supPg), UU_TIEN_SUP);
+        themDsUuTien(document.getElementById("noiLamViec"), Object.keys(cuaHang), UU_TIEN_CH);
         (d.chuongTrinh || []).forEach(ct => themOption(document.getElementById("chuongTrinh"), ct));
         gioMacDinhPG = d.gioMacDinhPG || {};
       })
@@ -2460,7 +2498,7 @@
 
     function napDsSupVaoDangKy() {
       dkSupChon.innerHTML = '<option value="">-- Chọn SUP --</option>';
-      Object.keys(supPg).sort().forEach(function(s) { themOption(dkSupChon, s); });
+      themDsUuTien(dkSupChon, Object.keys(supPg), UU_TIEN_SUP);
       const oMoi = document.createElement("option");
       oMoi.value = "__moi__";
       oMoi.textContent = "➕ Thêm mới (nhập tên SUP)";
@@ -2476,7 +2514,7 @@
         const sel = document.getElementById("sup"), pgSel = document.getElementById("pg");
         const supCu = sel.value, pgCu = pgSel.value;
         sel.innerHTML = '<option value="">-- Chọn SUP --</option>';
-        Object.keys(supPg).sort().forEach(function(s) { themOption(sel, s); });
+        themDsUuTien(sel, Object.keys(supPg), UU_TIEN_SUP);
         if (supCu && supPg[supCu]) {
           sel.value = supCu;
           sel.dispatchEvent(new Event("change"));
@@ -2669,7 +2707,7 @@
       document.getElementById("snNgay").value = iso;
       const selNoi = document.getElementById("snNoi");
       selNoi.innerHTML = "";
-      Object.keys(cuaHang).sort().forEach(function(c) { themOption(selNoi, c); });
+      themDsUuTien(selNoi, Object.keys(cuaHang), UU_TIEN_CH);
       if (cuaHang.hasOwnProperty(noi)) selNoi.value = noi;
       const phanGio = String(gio || "").split(" - ");
       document.getElementById("snGioBD").value = phanGio[0] || "";
