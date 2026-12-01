@@ -397,9 +397,16 @@
     <div class="box">
       <h3>Duyệt chấm công</h3>
       <button type="button" id="btnLamMoiDuyet" style="margin:0 0 6px;padding:6px;background:#fff;color:#28a745;border:1.5px solid #28a745">🔄 Làm mới danh sách</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#28a745;cursor:pointer">
+          <input type="checkbox" id="chonTatCaDuyet" style="width:16px;height:16px"> Chọn tất cả
+        </label>
+        <span id="demDaChon" style="font-size:12px;color:#6b7280"></span>
+      </div>
       <div id="dsDuyet"></div>
       <div class="btns">
         <button type="button" class="huy" id="btnDongDuyet">Đóng</button>
+        <button type="button" id="btnDuyetDaChon" style="background:#1976d2">✅ Duyệt đã chọn</button>
         <button type="button" id="btnXacNhanDuyet">✅ Duyệt tất cả</button>
       </div>
     </div>
@@ -1977,6 +1984,9 @@ function themOption(select, text) {
           dsDuyet.textContent = "";
           if (!res.ok) { showToast(res.message, true); return; }
           document.getElementById("btnXacNhanDuyet").style.display = res.ds.length ? "block" : "none";
+          document.getElementById("btnDuyetDaChon").style.display = res.ds.length ? "block" : "none";
+          document.getElementById("chonTatCaDuyet").checked = false;
+          document.getElementById("demDaChon").textContent = "";
           if (!res.ds.length) { dsDuyet.textContent = "Không có đăng ký nào chờ duyệt."; return; }
           res.ds.forEach(function(d) {
             const c = document.createElement("div");
@@ -1984,7 +1994,9 @@ function themOption(select, text) {
             c.setAttribute("data-row", d.row);
             c.setAttribute("data-pg", d.pg);
             c.innerHTML =
-              '<div style="font-weight:700;color:#28a745">👤 ' + escHtml(d.pg) + ' <span style="color:#6b7280;font-weight:400">(SUP: ' + escHtml(d.sup) + ')</span></div>'
+              '<div style="display:flex;align-items:flex-start;gap:8px;font-weight:700;color:#28a745">'
+              + '<input type="checkbox" class="chonDuyet" style="width:16px;height:16px;flex:none;margin-top:2px">'
+              + '<span>👤 ' + escHtml(d.pg) + ' <span style="color:#6b7280;font-weight:400">(SUP: ' + escHtml(d.sup) + ')</span></span></div>'
               + '<div>🏷️ ' + escHtml(d.chuongTrinh) + '</div>'
               + '<div>📅 ' + escHtml(d.ngay) + '</div>'
               + '<div>📍 ' + escHtml(d.noiLamViec) + '</div>'
@@ -2109,6 +2121,35 @@ function themOption(select, text) {
       hoiXacNhan("Duyệt tất cả", "Bạn có <b style='color:#28a745'>" + cards.length + "</b> yêu cầu chấm công.", "Duyệt", "#28a745", function() {
         guiDuyet(Array.prototype.map.call(cards, layMucTuThe), "");
       });
+    });
+
+    function capNhatDemDaChon() {
+      const tong = dsDuyet.querySelectorAll(".chonDuyet").length;
+      const n = dsDuyet.querySelectorAll(".chonDuyet:checked").length;
+      document.getElementById("demDaChon").textContent = n ? ("Đã chọn " + n + "/" + tong) : "";
+      document.getElementById("chonTatCaDuyet").checked = tong > 0 && n === tong;
+    }
+
+    document.getElementById("chonTatCaDuyet").addEventListener("change", function() {
+      const bat = this.checked;
+      dsDuyet.querySelectorAll(".chonDuyet").forEach(function(cb) { cb.checked = bat; });
+      capNhatDemDaChon();
+    });
+
+    dsDuyet.addEventListener("change", function(e) {
+      if (e.target.classList.contains("chonDuyet")) capNhatDemDaChon();
+    });
+
+    document.getElementById("btnDuyetDaChon").addEventListener("click", function() {
+      const cards = Array.prototype.filter.call(dsDuyet.querySelectorAll(".the"), function(c) {
+        const cb = c.querySelector(".chonDuyet");
+        return cb && cb.checked;
+      });
+      if (!cards.length) { showToast("Vui lòng chọn ít nhất 1 yêu cầu để duyệt.", true); return; }
+      hoiXacNhan("Duyệt các mục đã chọn",
+        "Duyệt <b style='color:#28a745'>" + cards.length + "</b> yêu cầu đã chọn?",
+        "Duyệt", "#28a745",
+        function() { guiDuyet(Array.prototype.map.call(cards, layMucTuThe), ""); });
     });
 
     // =====================================================================
