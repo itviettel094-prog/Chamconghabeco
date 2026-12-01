@@ -102,7 +102,7 @@
     .sw .sl { position:absolute; inset:0; background:#ccc; border-radius:24px; cursor:pointer; transition:.25s; }
     .sw .sl:before { content:""; position:absolute; height:12px; width:12px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.25s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
     .sw input:checked + .sl { background:#28a745; }
-    .sw input:checked + .sl:before { transform:translateX(14px); }
+    .sw input:checked + .sl:before { transform:translateX(11px); }
     .btnRow button { flex:1; width:auto; padding:7px 6px; font-size:.78rem; }
     .btnVien { background:#fff !important; color:#28a745 !important; border:1.5px solid #28a745 !important; }
 
@@ -2691,14 +2691,42 @@ function themOption(select, text) {
         .adminDatLichKhoaApp(adminToken, new Date(tu).toISOString(), new Date(den).toISOString());
     });
 
+    let _daCanhBaoKhoa = false;
     function kiemTraKhoaAppHienTai() {
       google.script.run.withSuccessHandler(function(res) {
         const ov = document.getElementById("appLockOverlay");
         if (res.khoa && !adminToken) {
           document.getElementById("appLockMo").textContent = res.den ? new Date(res.den).toLocaleString("vi-VN") : "--";
           ov.style.display = "flex";
-        } else {
-          ov.style.display = "none";
+          _daCanhBaoKhoa = false;
+          return;
+        }
+        ov.style.display = "none";
+        if (!adminToken && !_daCanhBaoKhoa && res.tu && res.den) {
+          const tu = new Date(res.tu), den = new Date(res.den), now = new Date();
+          if (tu > now) {
+            _daCanhBaoKhoa = true;
+            const conLai = Math.round((tu - now) / 60000);
+            const tuStr = tu.toLocaleString("vi-VN");
+            const denStr = den.toLocaleString("vi-VN");
+            const conStr = conLai >= 60
+              ? Math.floor(conLai / 60) + " giờ " + (conLai % 60 > 0 ? conLai % 60 + " phút" : "")
+              : conLai + " phút";
+            const ov2 = document.createElement("div");
+            ov2.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9900";
+            ov2.innerHTML = '<div style="background:#fff;border-radius:16px;padding:0;max-width:300px;width:100%;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center">'
+              + '<div style="background:#e67e00;padding:12px;color:#fff;font-weight:bold;font-size:.9rem">⚠️ THÔNG BÁO HỆ THỐNG</div>'
+              + '<div style="padding:16px 18px 6px">'
+              + '<div style="font-size:2rem;margin-bottom:6px">🔒</div>'
+              + '<div style="font-size:.85rem;color:#333;line-height:1.6;margin-bottom:10px">'
+              + 'Web sẽ <b style="color:#dc3545">tạm đóng</b> sau <b style="color:#e67e00">' + conStr + '</b> nữa.<br>'
+              + '<span style="font-size:.75rem;color:#888">Từ ' + tuStr + '<br>đến ' + denStr + '</span>'
+              + '</div>'
+              + '<button type="button" style="width:100%;margin:0 0 14px;padding:9px;background:#28a745;color:#fff;border:none;border-radius:10px;font-size:.85rem;font-weight:700;cursor:pointer">Tôi đã hiểu ✓</button>'
+              + '</div></div>';
+            ov2.querySelector("button").addEventListener("click", function() { document.body.removeChild(ov2); });
+            document.body.appendChild(ov2);
+          }
         }
       }).kiemTraKhoaApp();
     }
