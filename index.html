@@ -397,6 +397,8 @@
         <select id="xbSelect"></select></div>
         <div><label>Xem theo SUP</label>
         <select id="xbSupSelect"><option value="">Tất cả SUP</option></select></div>
+        <div><label>Xem theo cửa hàng</label>
+        <select id="xbCuaHangSelect"><option value="">Tất cả cửa hàng</option></select></div>
       </div>
       <div id="xbNoiDung"></div>
       <div class="xbBtns">
@@ -2044,6 +2046,8 @@ function themOption(select, text) {
     const xbSelect = document.getElementById("xbSelect");
     const xbSupSelect = document.getElementById("xbSupSelect");
     let xbSupLoc = "";
+    const xbCuaHangSelect = document.getElementById("xbCuaHangSelect");
+    let xbChLoc = "";
     const xbNoiDung = document.getElementById("xbNoiDung");
     const xbChon = document.getElementById("xbChon");
     const xbTieuDe = document.getElementById("xbTieuDe");
@@ -2060,8 +2064,25 @@ function themOption(select, text) {
     // Trả về bảng đã lọc theo SUP đang chọn (tính lại tổng công)
     function xbLayBangDaLoc() {
       if (!xbBang) return null;
-      if (!xbSupLoc) return xbBang;
-      const rows = xbBang.rows.filter(function(r) { return r.sup === xbSupLoc; });
+      if (!xbSupLoc && !xbChLoc) return xbBang;
+      let rows = xbBang.rows;
+      if (xbSupLoc) rows = rows.filter(function(r) { return r.sup === xbSupLoc; });
+      if (xbChLoc) {
+        const moi = [];
+        rows.forEach(function(r) {
+          const nc = [], nn = [];
+          let t = 0;
+          (r.ngayCong || []).forEach(function(v, i) {
+            const noi = (r.ngayNoi && r.ngayNoi[i]) || r.noiLamViec || "";
+            const giu = v > 0 && noi === xbChLoc;
+            nc.push(giu ? v : 0);
+            nn.push(giu ? noi : "");
+            if (giu) t += v;
+          });
+          if (t > 0) moi.push(Object.assign({}, r, { ngayCong: nc, ngayNoi: nn, tong: t }));
+        });
+        rows = moi;
+      }
       let tong = 0;
       rows.forEach(function(r) { tong += r.tong; });
       return Object.assign({}, xbBang, { rows: rows, tongTatCa: tong });
@@ -2112,6 +2133,14 @@ function themOption(select, text) {
           xbSupSelect.innerHTML = '<option value="">Tất cả SUP</option>';
           dsSup.forEach(function(s) { themOption(xbSupSelect, s); });
           if (dsSup.indexOf(xbSupLoc) !== -1) xbSupSelect.value = xbSupLoc; else xbSupLoc = "";
+          const dsCh = [];
+          res.rows.forEach(function(r) {
+            (r.ngayNoi || []).forEach(function(n) { if (n && dsCh.indexOf(n) === -1) dsCh.push(n); });
+          });
+          dsCh.sort(function(a, b) { return a.localeCompare(b, "vi"); });
+          xbCuaHangSelect.innerHTML = '<option value="">Tất cả cửa hàng</option>';
+          dsCh.forEach(function(c) { themOption(xbCuaHangSelect, c); });
+          if (dsCh.indexOf(xbChLoc) !== -1) xbCuaHangSelect.value = xbChLoc; else xbChLoc = "";
           xbVeDanhSach();
         },
         function(err) { xbNoiDung.textContent = ""; xbBaoLoi("Lỗi: " + err.message); });
@@ -2122,7 +2151,7 @@ function themOption(select, text) {
       xbVeCheDo("ds");
       const b = xbLayBangDaLoc();
       if (!b || !b.rows.length) { xbNoiDung.textContent = "Bảng này chưa có ai được chấm công."; return; }
-      let html = '<div class="xbSum">' + (xbSupLoc ? 'SUP: ' + escHtml(xbSupLoc) + ' · ' : '') + b.rows.length + ' PG · Tổng ' + b.tongTatCa + ' công · '
+      let html = '<div class="xbSum">' + (xbSupLoc ? 'SUP: ' + escHtml(xbSupLoc) + ' · ' : '') + (xbChLoc ? '🏪 ' + escHtml(xbChLoc) + ' · ' : '') + b.rows.length + ' PG · Tổng ' + b.tongTatCa + ' công · '
         + escHtml(b.chuongTrinh) + ' · Tháng ' + escHtml(b.thang) + '/' + escHtml(b.nam) + '</div>';
       html += '<div style="text-align:center;font-size:11px;color:#6b7280;margin-bottom:6px;">👆 Bấm vào <b>tên PG</b> để xem phiếu công chi tiết, in và tải PDF</div>';
       html += '<table class="xbTable"><thead><tr><th>STT</th><th>Tên PG</th>';
@@ -2516,7 +2545,8 @@ function themOption(select, text) {
       xbTaiDanhSachBang();
     });
     document.getElementById("btnXbDong").addEventListener("click", function() { modalXB.classList.remove("show"); xbDongCuaSoIn(); });
-    xbSelect.addEventListener("change", function() { xbSupLoc = ""; xbTaiBang(this.value); });
+    xbSelect.addEventListener("change", function() { xbSupLoc = ""; xbChLoc = ""; xbTaiBang(this.value); });
+    xbCuaHangSelect.addEventListener("change", function() { xbChLoc = this.value; xbVeDanhSach(); });
     xbSupSelect.addEventListener("change", function() { xbSupLoc = this.value; xbVeDanhSach(); });
     btnXbQuayLai.addEventListener("click", function() { xbVeDanhSach(); });
     btnXbLamMoi.addEventListener("click", function() {
