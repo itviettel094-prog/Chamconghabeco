@@ -243,14 +243,18 @@
           <button type="submit" id="btnSubmit">Gửi chấm công</button>
           <button type="button" id="btnDkPG" class="btnVien">Đăng ký</button>
         </div>
-        <button type="button" id="btnXemBang" class="btnVien">📊 Xem bảng chấm công</button>
       </form>
 
-      <button type="button" id="btnDuyet">Duyệt chấm công</button>
+      <div class="btnRow">
+        <button type="button" id="btnXemBang" class="btnVien">📊 Xem bảng chấm công</button>
+        <button type="button" id="btnDuyet">Duyệt chấm công</button>
+      </div>
 
-      <button type="button" id="btnChuongTrinh" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý chương trình</button>
+      <div class="btnRow">
+        <button type="button" id="btnChuongTrinh" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý chương trình</button>
+        <button type="button" id="btnLichApp" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🕒 Lịch đóng/mở web</button>
+      </div>
       <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
-      <button type="button" id="btnLichApp" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🕒 Lịch đóng/mở web</button>
 
       <div id="ticker"><span id="tickerBell">&#128276;</span><div id="tickerMarquee"><span id="tickerText"></span></div></div>
     </div>
@@ -1413,7 +1417,7 @@
       ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9600";
       ov.innerHTML = '<div class="box" style="text-align:center;max-width:280px"><h3>' + tieuDe + '</h3>'
         + '<p style="font-size:13px;color:#555;margin:6px 0 2px">' + noiDung + '</p>'
-        + '<div class="btns"><button type="button" class="huy" data-k="0">Hủy bỏ</button>'
+        + '<div class="btns"><button type="button" class="huy" data-k="0">Đóng</button>'
         + '<button type="button" data-k="1" style="background:' + mau + '">' + nutOk + '</button></div></div>';
       ov.addEventListener("click", function(e) {
         const b = e.target.closest("button[data-k]");
@@ -1536,7 +1540,7 @@
           guiDuyet([layMucTuThe(card)], pg);
         });
       } else if (e.target.classList.contains("btnHuyMot")) {
-        hoiXacNhan("Hủy yêu cầu", "Hủy đăng ký của<br><b>" + escHtml(pg) + "</b>?", "Hủy đơn", "#dc3545", function() {
+        hoiXacNhan("Hủy yêu cầu", "Hủy đăng ký của<br><b>" + escHtml(pg) + "</b>?", "Từ chối chấm công", "#dc3545", function() {
           dsDuyet.style.opacity = ".5"; dsDuyet.style.pointerEvents = "none";
           showProcessingOverlay("Đang hủy: " + pg + "...");
           google.script.run
