@@ -335,6 +335,8 @@
       <div id="xbChon">
         <label>Chọn bảng chấm công</label>
         <select id="xbSelect"></select>
+        <label>Xem theo SUP</label>
+        <select id="xbSupSelect"><option value="">Tất cả SUP</option></select>
       </div>
       <div id="xbNoiDung"></div>
       <div class="xbBtns">
@@ -1578,6 +1580,8 @@
     // =====================================================================
     const modalXB = document.getElementById("modalXemBang");
     const xbSelect = document.getElementById("xbSelect");
+    const xbSupSelect = document.getElementById("xbSupSelect");
+    let xbSupLoc = "";
     const xbNoiDung = document.getElementById("xbNoiDung");
     const xbChon = document.getElementById("xbChon");
     const xbTieuDe = document.getElementById("xbTieuDe");
@@ -1590,6 +1594,16 @@
     const XB_MAU = "#28a745";
 
     function xbBaoLoi(msg) { showToast(msg, true); }
+
+    // Trả về bảng đã lọc theo SUP đang chọn (tính lại tổng công)
+    function xbLayBangDaLoc() {
+      if (!xbBang) return null;
+      if (!xbSupLoc) return xbBang;
+      const rows = xbBang.rows.filter(function(r) { return r.sup === xbSupLoc; });
+      let tong = 0;
+      rows.forEach(function(r) { tong += r.tong; });
+      return Object.assign({}, xbBang, { rows: rows, tongTatCa: tong });
+    }
 
     function xbVeCheDo(cheDo) {
       xbCheDo = cheDo;
@@ -1630,6 +1644,12 @@
         function(res) {
           if (!res.ok) { xbNoiDung.textContent = ""; xbBaoLoi(res.message); return; }
           xbBang = res;
+          const dsSup = [];
+          res.rows.forEach(function(r) { if (r.sup && dsSup.indexOf(r.sup) === -1) dsSup.push(r.sup); });
+          dsSup.sort();
+          xbSupSelect.innerHTML = '<option value="">Tất cả SUP</option>';
+          dsSup.forEach(function(s) { themOption(xbSupSelect, s); });
+          if (dsSup.indexOf(xbSupLoc) !== -1) xbSupSelect.value = xbSupLoc; else xbSupLoc = "";
           xbVeDanhSach();
         },
         function(err) { xbNoiDung.textContent = ""; xbBaoLoi("Lỗi: " + err.message); });
@@ -1638,9 +1658,9 @@
     // ----- Bảng lưới trên màn hình -----
     function xbVeDanhSach() {
       xbVeCheDo("ds");
-      const b = xbBang;
+      const b = xbLayBangDaLoc();
       if (!b || !b.rows.length) { xbNoiDung.textContent = "Bảng này chưa có ai được chấm công."; return; }
-      let html = '<div class="xbSum">' + b.rows.length + ' PG · Tổng ' + b.tongTatCa + ' công · '
+      let html = '<div class="xbSum">' + (xbSupLoc ? 'SUP: ' + escHtml(xbSupLoc) + ' · ' : '') + b.rows.length + ' PG · Tổng ' + b.tongTatCa + ' công · '
         + escHtml(b.chuongTrinh) + ' · Tháng ' + escHtml(b.thang) + '/' + escHtml(b.nam) + '</div>';
       html += '<div style="text-align:center;font-size:11px;color:#6b7280;margin-bottom:6px;">👆 Bấm vào <b>tên PG</b> để xem phiếu công chi tiết, in và tải PDF</div>';
       html += '<table class="xbTable"><thead><tr><th>STT</th><th>Tên PG</th>';
@@ -1982,8 +2002,9 @@
         if (!xbChiTiet) return null;
         return xbSpecPhieu(xbChiTiet);
       }
-      if (!xbBang || !xbBang.rows.length) return null;
-      return xbSpecBang(xbBang);
+      const bl = xbLayBangDaLoc();
+      if (!bl || !bl.rows.length) return null;
+      return xbSpecBang(bl);
     }
 
     // ----- Cửa sổ xem trước: In + PDF + Đóng -----
@@ -2033,7 +2054,8 @@
       xbTaiDanhSachBang();
     });
     document.getElementById("btnXbDong").addEventListener("click", function() { modalXB.classList.remove("show"); xbDongCuaSoIn(); });
-    xbSelect.addEventListener("change", function() { xbTaiBang(this.value); });
+    xbSelect.addEventListener("change", function() { xbSupLoc = ""; xbTaiBang(this.value); });
+    xbSupSelect.addEventListener("change", function() { xbSupLoc = this.value; xbVeDanhSach(); });
     btnXbQuayLai.addEventListener("click", function() { xbVeDanhSach(); });
     btnXbLamMoi.addEventListener("click", function() {
       xbTaiDanhSachBang();
@@ -2044,7 +2066,7 @@
     xbNoiDung.addEventListener("click", function(e) {
       const cell = e.target.closest(".xbPg");
       if (!cell || !xbBang) return;
-      const r = xbBang.rows[Number(cell.getAttribute("data-i"))];
+      const r = xbLayBangDaLoc().rows[Number(cell.getAttribute("data-i"))];
       if (!r) return;
       showProcessingOverlay("Đang tải chi tiết: " + r.pg + "...");
       xbGoiServer("adminLayChiTietCong", "congKhaiLayChiTietCong", [xbBang.ten, r.sup, r.pg],
