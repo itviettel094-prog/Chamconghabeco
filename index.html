@@ -108,6 +108,8 @@
 
     #modalDkPG { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:55; }
     #modalDkPG.show { display:flex; }
+    #modalLichApp, #modalSuaNgay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:62; }
+    #modalLichApp.show, #modalSuaNgay.show { display:flex; }
     #modalDkPG .box { max-height:90vh; overflow-y:auto; }
     #modalDkPG label, #modalDkPG input { text-align:center; }
     #modalDkPG select { text-align:center; text-align-last:center; }
@@ -248,6 +250,7 @@
 
       <button type="button" id="btnChuongTrinh" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý chương trình</button>
       <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
+      <button type="button" id="btnLichApp" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🕒 Lịch đóng/mở web</button>
 
       <div id="ticker"><span id="tickerBell">&#128276;</span><div id="tickerMarquee"><span id="tickerText"></span></div></div>
     </div>
@@ -367,6 +370,48 @@
         <button type="button" id="btnDongTB">Đóng</button>
       </div>
     </div>
+  </div>
+
+  <!-- Cửa sổ lịch đóng/mở web -->
+  <div id="modalLichApp">
+    <div class="box">
+      <h3>Lịch đóng/mở web</h3>
+      <small>Trong khoảng thời gian này, mọi người (trừ admin) sẽ không truy cập được web.</small>
+      <label style="margin-top:10px">Đóng từ</label>
+      <input type="datetime-local" id="laTu">
+      <label>Mở lại lúc</label>
+      <input type="datetime-local" id="laDen">
+      <div id="laHienTai" style="font-size:12px;color:#6b7280;margin-top:6px;text-align:center"></div>
+      <div class="btns">
+        <button type="button" class="huy" id="btnLaHuy">Hủy lịch</button>
+        <button type="button" id="btnLaLuu">Lưu lịch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ sửa ngày công -->
+  <div id="modalSuaNgay">
+    <div class="box">
+      <h3>Sửa ngày công</h3>
+      <label>Ngày làm việc</label>
+      <input type="date" id="snNgay">
+      <label>Nơi làm việc</label>
+      <select id="snNoi"></select>
+      <label>Giờ làm việc</label>
+      <div class="row"><div><small>Từ</small><input type="time" id="snGioBD"></div><div><small>Đến</small><input type="time" id="snGioKT"></div></div>
+      <div class="btns">
+        <button type="button" class="huy" id="btnHuySN">Hủy</button>
+        <button type="button" id="btnLuuSN">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Màn hình web tạm đóng theo lịch -->
+  <div id="appLockOverlay" style="display:none;position:fixed;inset:0;z-index:9800;background:linear-gradient(135deg,#1a0000,#3d0000,#1a0000);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;">
+    <div style="font-size:3.5rem">🚧</div>
+    <div class="lockTitle">HỆ THỐNG TẠM ĐÓNG</div>
+    <div class="lockSub">Web đang trong thời gian tạm đóng theo lịch của admin.</div>
+    <div class="lockBox"><div class="lockLabel">MỞ LẠI LÚC</div><div id="appLockMo" style="color:#ff4444;font-size:1.3rem;font-weight:bold">--</div></div>
   </div>
 
   <!-- Màn hình khóa thiết bị -->
@@ -972,6 +1017,7 @@
 
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
+      document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
       document.getElementById("gioToggleWrap").style.display = bat ? "flex" : "none";
       if (!bat) { document.getElementById("gioToggle").checked = false; }
       apDungKhoaGio();
@@ -1672,7 +1718,11 @@
           return '<div class="xbDong"><b>📆 ' + escHtml(n.ngay) + ' (' + escHtml(n.thu) + ')</b>'
             + ' <span style="float:right;color:#28a745;font-weight:700">+' + n.cong + ' công</span>'
             + '<div class="tbSub">📍 ' + escHtml(n.noi) + '</div>'
-            + '<div class="tbSub">⏰ ' + escHtml(n.gio) + '</div></div>';
+            + '<div class="tbSub">⏰ ' + escHtml(n.gio) + '</div>'
+            + (adminToken ? ('<div style="margin-top:6px">'
+              + '<button type="button" class="xbSuaNgay" data-iso="' + escHtml(n.isoNgay) + '" data-noi="' + escHtml(n.noi) + '" data-gio="' + escHtml(n.gio) + '" style="width:auto;margin:0 6px 0 0;padding:4px 10px;font-size:.7rem;border-radius:8px">✏️ Sửa</button>'
+              + '<button type="button" class="xbXoaNgay" data-iso="' + escHtml(n.isoNgay) + '" style="width:auto;margin:0;padding:4px 10px;font-size:.7rem;border-radius:8px;background:#dc3545">🗑️ Xóa</button></div>') : '')
+            + '</div>';
         }).join("");
       }
 
@@ -1994,6 +2044,7 @@
         function(res) {
           hideProcessingOverlay();
           if (!res.ok) { xbBaoLoi(res.message); return; }
+          res.tenSheet = xbBang.ten;
           xbVeChiTiet(res);
           showPill("👤", "Phiếu công: <b>" + escHtml(r.pg) + "</b>", "pill-blue", 2500);
         },
@@ -2103,6 +2154,146 @@
           })
           .dangKyPGMoi(f);
       });
+    });
+
+    // =====================================================================
+    // ===== LỊCH ĐÓNG/MỞ WEB THEO GIỜ (admin) =====
+    // =====================================================================
+    const modalLA = document.getElementById("modalLichApp");
+    function isoToLocalInput(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const p = function(n) { return String(n).padStart(2, "0"); };
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+    }
+    function napLichApp() {
+      google.script.run.withSuccessHandler(function(res) {
+        document.getElementById("laTu").value = isoToLocalInput(res.tu);
+        document.getElementById("laDen").value = isoToLocalInput(res.den);
+        document.getElementById("laHienTai").textContent = (res.tu && res.den)
+          ? ("Đang đặt lịch: đóng từ " + new Date(res.tu).toLocaleString("vi-VN") + " đến " + new Date(res.den).toLocaleString("vi-VN"))
+          : "Hiện chưa đặt lịch đóng/mở.";
+      }).kiemTraKhoaApp();
+    }
+    document.getElementById("btnLichApp").addEventListener("click", function() {
+      modalLA.classList.add("show");
+      napLichApp();
+    });
+    document.getElementById("btnLaHuy").addEventListener("click", function() {
+      showProcessingOverlay("Đang hủy lịch...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          showToast(res.ok ? "✅ " + res.message : res.message, !res.ok);
+          if (res.ok) { napLichApp(); kiemTraKhoaAppHienTai(); }
+        })
+        .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
+        .adminDatLichKhoaApp(adminToken, "", "");
+    });
+    document.getElementById("btnLaLuu").addEventListener("click", function() {
+      const tu = document.getElementById("laTu").value, den = document.getElementById("laDen").value;
+      if (!tu || !den) { showToast("Vui lòng chọn đủ thời điểm đóng và mở.", true); return; }
+      showProcessingOverlay("Đang lưu lịch...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          showToast(res.ok ? "✅ " + res.message : res.message, !res.ok);
+          if (res.ok) { modalLA.classList.remove("show"); kiemTraKhoaAppHienTai(); }
+        })
+        .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
+        .adminDatLichKhoaApp(adminToken, new Date(tu).toISOString(), new Date(den).toISOString());
+    });
+
+    function kiemTraKhoaAppHienTai() {
+      google.script.run.withSuccessHandler(function(res) {
+        const ov = document.getElementById("appLockOverlay");
+        if (res.khoa && !adminToken) {
+          document.getElementById("appLockMo").textContent = res.den ? new Date(res.den).toLocaleString("vi-VN") : "--";
+          ov.style.display = "flex";
+        } else {
+          ov.style.display = "none";
+        }
+      }).kiemTraKhoaApp();
+    }
+    kiemTraKhoaAppHienTai();
+    setInterval(kiemTraKhoaAppHienTai, 20000);
+
+    // =====================================================================
+    // ===== SỬA / XÓA NGÀY CÔNG TỪNG PG (admin, trong phiếu chi tiết) =====
+    // =====================================================================
+    const modalSN = document.getElementById("modalSuaNgay");
+    let snDangSua = null;
+
+    document.getElementById("btnHuySN").addEventListener("click", function() { modalSN.classList.remove("show"); });
+
+    function xbLamMoiChiTiet() {
+      if (!xbChiTiet || !xbChiTiet.tenSheet) return;
+      showProcessingOverlay("Đang tải lại...");
+      xbGoiServer("adminLayChiTietCong", "congKhaiLayChiTietCong", [xbChiTiet.tenSheet, xbChiTiet.sup, xbChiTiet.pg],
+        function(res) {
+          hideProcessingOverlay();
+          if (!res.ok) { xbBaoLoi(res.message); return; }
+          res.tenSheet = xbChiTiet.tenSheet;
+          xbVeChiTiet(res);
+        },
+        function(err) { hideProcessingOverlay(); xbBaoLoi("Lỗi: " + err.message); });
+    }
+
+    xbNoiDung.addEventListener("click", function(e) {
+      const bSua = e.target.closest(".xbSuaNgay");
+      const bXoa = e.target.closest(".xbXoaNgay");
+      if (!bSua && !bXoa) return;
+      if (!adminToken || !xbChiTiet) return;
+      const btn = bSua || bXoa;
+      const iso = btn.getAttribute("data-iso");
+
+      if (bXoa) {
+        hoiXacNhan("Xóa ngày công", "Xóa ngày công <b>" + escHtml(iso) + "</b> của<br><b>" + escHtml(xbChiTiet.pg) + "</b>?", "Xóa", "#dc3545", function() {
+          showProcessingOverlay("Đang xóa ngày công...");
+          google.script.run
+            .withSuccessHandler(function(res) {
+              hideProcessingOverlay();
+              showToast(res.ok ? "🗑️ " + res.message : res.message, !res.ok);
+              if (res.ok) xbLamMoiChiTiet();
+            })
+            .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
+            .adminXoaNgayCong(adminToken, xbChiTiet.tenSheet, xbChiTiet.sup, xbChiTiet.pg, iso);
+        });
+        return;
+      }
+
+      const noi = btn.getAttribute("data-noi");
+      const gio = btn.getAttribute("data-gio");
+      snDangSua = { ngayCu: iso };
+      document.getElementById("snNgay").value = iso;
+      const selNoi = document.getElementById("snNoi");
+      selNoi.innerHTML = "";
+      Object.keys(cuaHang).sort().forEach(function(c) { themOption(selNoi, c); });
+      if (cuaHang.hasOwnProperty(noi)) selNoi.value = noi;
+      const phanGio = String(gio || "").split(" - ");
+      document.getElementById("snGioBD").value = phanGio[0] || "";
+      document.getElementById("snGioKT").value = phanGio[1] || "";
+      modalSN.classList.add("show");
+    });
+
+    document.getElementById("btnLuuSN").addEventListener("click", function() {
+      if (!snDangSua || !xbChiTiet) return;
+      const ngayMoi = document.getElementById("snNgay").value;
+      const noiMoi = document.getElementById("snNoi").value;
+      const gioBD = document.getElementById("snGioBD").value;
+      const gioKT = document.getElementById("snGioKT").value;
+      if (!ngayMoi || !noiMoi || !gioBD || !gioKT) { showToast("Vui lòng điền đầy đủ.", true); return; }
+      if (gioKT <= gioBD) { showToast("Giờ kết thúc phải sau giờ bắt đầu.", true); return; }
+      showProcessingOverlay("Đang lưu ngày công...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          showToast(res.ok ? "✅ " + res.message : res.message, !res.ok);
+          if (res.ok) { modalSN.classList.remove("show"); xbLamMoiChiTiet(); }
+        })
+        .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
+        .adminSuaNgayCong(adminToken, xbChiTiet.tenSheet, xbChiTiet.sup, xbChiTiet.pg, snDangSua.ngayCu, ngayMoi, noiMoi, gioBD, gioKT);
     });
   </script>
 </body>
