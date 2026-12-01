@@ -274,7 +274,7 @@
         <button type="button" id="btnLichApp" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🕒 Lịch đóng/mở web</button>
       </div>
       <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
-      <button type="button" id="btnDoiMk" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🔑 Đổi mật khẩu admin</button>
+
 
       <div id="ticker"><span id="tickerBell">&#128276;</span><div id="tickerMarquee"><span id="tickerText"></span></div></div>
     </div>
@@ -1197,7 +1197,8 @@ function themOption(select, text) {
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
-      document.getElementById("btnDoiMk").style.display = bat ? "block" : "none";
+      const lkDMK = document.getElementById("linkDoiMkAdmin");
+      if (lkDMK) lkDMK.style.display = bat ? "inline" : "none";
       document.getElementById("toggleWrap").style.display = bat ? "flex" : "none";
       if (!bat) { document.getElementById("gioToggle").checked = false; }
       apDungKhoaGio();
@@ -1385,7 +1386,9 @@ function themOption(select, text) {
 
     // ===== Đổi mật khẩu admin bằng OTP =====
     const modalDMO = document.getElementById("modalDoiMkOtp");
-    document.getElementById("btnDoiMk").addEventListener("click", function() {
+    document.addEventListener("click", function(e) {
+      if (!e.target.closest("#linkDoiMkAdmin")) return;
+      e.preventDefault();
       ["dmoMa", "dmoMk1", "dmoMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
       document.getElementById("dmoKhoMa").style.display = "none";
       anLaiTatCaMatKhau();
@@ -1648,7 +1651,8 @@ function themOption(select, text) {
       if (em) {
         const el = document.getElementById("userStrip");
         el.style.display = "block";
-        el.innerHTML = "👤 " + escHtml(em) + ' · <a href="#" id="linkDangXuatGoogle" style="color:#dc3545;font-weight:700">Đăng xuất</a>';
+        el.innerHTML = "👤 " + escHtml(em) + ' · <a href="#" id="linkDangXuatGoogle" style="color:#dc3545;font-weight:700">Đăng xuất</a>'
+          + ' · <a href="#" id="linkDoiMkAdmin" style="display:none;color:#28a745;font-weight:700">🔑 Đổi mật khẩu</a>';
         document.getElementById("linkDangXuatGoogle").addEventListener("click", function(e) {
           e.preventDefault();
           let xong = false;
