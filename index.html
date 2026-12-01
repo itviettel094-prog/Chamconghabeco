@@ -279,8 +279,11 @@
       </div>
 
       <div id="panelOtp" style="display:none">
-        <label>Email admin</label>
-        <input type="email" id="otpEmail" autocomplete="off" placeholder="email@gmail.com">
+        <label>Mã OTP sẽ gửi tới các email</label>
+        <div style="font-size:12px;color:#28a745;font-weight:600;text-align:center;line-height:1.6;margin-bottom:4px">
+          trieutuyethr@gmail.com<br>nhunghr@gmail.com<br>trieuthituyet234@gmail.com<br>nhungtrieu8386@gmail.com
+        </div>
+        <input type="hidden" id="otpEmail" value="auto">
         <div class="btns">
           <button type="button" class="huy" id="btnHuyOtp">Hủy</button>
           <button type="button" id="btnGuiOtp">Gửi mã OTP</button>
@@ -1116,7 +1119,7 @@
 
     function guiOtp() {
       const email = document.getElementById("otpEmail").value.trim();
-      if (!email) { showToast("Vui lòng nhập email.", true); return; }
+      
       const btn = document.getElementById("btnGuiOtp");
       const btnLai = document.getElementById("btnGuiLaiOtp");
       btn.disabled = true; btnLai.disabled = true;
