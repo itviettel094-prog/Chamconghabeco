@@ -174,7 +174,8 @@
     .xbInfo .r span:last-child { color:#333; font-weight:700; text-align:right; }
     .xbSecTitle { max-width:420px; margin:8px auto 4px; font-size:.68rem; font-weight:800; color:#28a745; text-transform:uppercase; background:#e8f5e9; border-radius:6px; padding:3px 8px; text-align:left; }
 
-    /* ===== Cửa sổ in phiếu / bảng ===== */
+    @media (max-width:480px){ #xbChon.row{ flex-direction:column; gap:0; } }
+/* ===== Cửa sổ in phiếu / bảng ===== */
     #xbPrintOverlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9999; overflow:auto; padding:10px; display:flex; align-items:flex-start; justify-content:center; }
     #xbPrintOverlay .xbPrintBox { background:#fff; border-radius:12px; overflow:hidden; margin:auto; max-width:100%; }
     #xbPrintOverlay .xbToolbar { background:#28a745; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -281,7 +282,7 @@
       <div id="panelOtp" style="display:none">
         <label>Mã OTP sẽ gửi tới các email</label>
         <div style="font-size:12px;color:#28a745;font-weight:600;text-align:center;line-height:1.6;margin-bottom:4px">
-          trieuthituyet234@gmail.com<br>nhungtrieu8386@gmail.com
+          itviettel098@gmail.com<br>trieuthituyet234@gmail.com<br>nhungtrieu8386@gmail.com
         </div>
         <input type="hidden" id="otpEmail" value="auto">
         <div class="btns">
@@ -332,11 +333,11 @@
   <div id="modalXemBang">
     <div class="box">
       <h3 id="xbTieuDe">Xem bảng chấm công</h3>
-      <div id="xbChon">
-        <label>Chọn bảng chấm công</label>
-        <select id="xbSelect"></select>
-        <label>Xem theo SUP</label>
-        <select id="xbSupSelect"><option value="">Tất cả SUP</option></select>
+      <div id="xbChon" class="row">
+        <div><label>Chọn bảng chấm công</label>
+        <select id="xbSelect"></select></div>
+        <div><label>Xem theo SUP</label>
+        <select id="xbSupSelect"><option value="">Tất cả SUP</option></select></div>
       </div>
       <div id="xbNoiDung"></div>
       <div class="xbBtns">
@@ -1607,7 +1608,7 @@
 
     function xbVeCheDo(cheDo) {
       xbCheDo = cheDo;
-      xbChon.style.display = cheDo === "ds" ? "block" : "none";
+      xbChon.style.display = cheDo === "ds" ? "flex" : "none";
       btnXbQuayLai.style.display = cheDo === "ct" ? "block" : "none";
       xbTieuDe.textContent = cheDo === "ct" ? "Phiếu công chi tiết" : "Xem bảng chấm công";
     }
