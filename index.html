@@ -175,7 +175,22 @@
     .xbSecTitle { max-width:420px; margin:8px auto 4px; font-size:.68rem; font-weight:800; color:#28a745; text-transform:uppercase; background:#e8f5e9; border-radius:6px; padding:3px 8px; text-align:left; }
 
     @media (max-width:480px){ #xbChon.row{ flex-direction:column; gap:0; } }
-/* ===== Cửa sổ in phiếu / bảng ===== */
+#modalDoiMkOtp { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:63; }
+    #modalDoiMkOtp.show { display:flex; }
+    #modalDoiMkOtp .box { max-height:90vh; overflow-y:auto; }
+    #modalDoiMkOtp small { display:block; text-align:center; margin-top:10px; }
+    #modalQuenMk { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:64; }
+    #modalQuenMk.show { display:flex; }
+    #modalQuenMk .box { max-height:90vh; overflow-y:auto; }
+    #modalQuenMk small { display:block; text-align:center; margin-top:10px; }
+    #loginOverlay { position:fixed; inset:0; z-index:8000; background:linear-gradient(135deg,#0f5132,#28a745); display:flex; align-items:center; justify-content:center; padding:16px; }
+    #loginOverlay.an { display:none; }
+    #loginOverlay .lgBox { background:#fff; border-radius:18px; padding:26px 22px; width:100%; max-width:340px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+    #loginOverlay h3 { margin:0 0 6px; color:#28a745; font-size:1.05rem; }
+    #loginOverlay p { font-size:.78rem; color:#6b7280; margin:4px 0 16px; line-height:1.5; }
+    #gsiBtn { display:flex; justify-content:center; min-height:44px; }
+    #loginMsg { color:#dc3545; font-size:.78rem; font-weight:600; margin-top:12px; min-height:1em; }
+    /* ===== Cửa sổ in phiếu / bảng ===== */
     #xbPrintOverlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9999; overflow:auto; padding:10px; display:flex; align-items:flex-start; justify-content:center; }
     #xbPrintOverlay .xbPrintBox { background:#fff; border-radius:12px; overflow:hidden; margin:auto; max-width:100%; }
     #xbPrintOverlay .xbToolbar { background:#28a745; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -201,6 +216,7 @@
   <div class="card">
     <div class="header-banner">ĐĂNG KÝ CHẤM CÔNG<button type="button" class="gear" id="btnGear" title="Admin">&#9881;</button></div>
     <div class="ver-strip" id="verStrip">Phiên bản: đang tải...</div>
+    <div id="userStrip" style="display:none;background:#fff;color:#28a745;font-size:.68rem;text-align:center;padding:3px 6px;border-bottom:1px solid #d0e8d5"></div>
     <div class="card-body">
       <div class="badge" id="badge">Chế độ admin: được chọn ngày làm việc</div>
       <div id="gioToggleWrap" style="display:none;align-items:center;justify-content:center;gap:8px;margin:-2px 0 8px;font-size:12px;font-weight:600;color:#28a745"><span>Cho phép sửa giờ làm việc</span><label class="sw"><input type="checkbox" id="gioToggle"><span class="sl"></span></label></div>
@@ -256,8 +272,19 @@
         <button type="button" id="btnLichApp" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🕒 Lịch đóng/mở web</button>
       </div>
       <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
+      <button type="button" id="btnDoiMk" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🔑 Đổi mật khẩu admin</button>
 
       <div id="ticker"><span id="tickerBell">&#128276;</span><div id="tickerMarquee"><span id="tickerText"></span></div></div>
+    </div>
+  </div>
+
+  <!-- Màn hình đăng nhập Google (bắt buộc) -->
+  <div id="loginOverlay">
+    <div class="lgBox">
+      <h3>ĐĂNG KÝ CHẤM CÔNG</h3>
+      <p>Vui lòng đăng nhập bằng tài khoản Google (Gmail) để sử dụng.<br>Mọi thao tác đều được ghi lại theo email.<br><b>Hãy mở bằng Chrome hoặc Safari</b>, không mở trong Zalo/Facebook.</p>
+      <div id="gsiBtn"></div>
+      <div id="loginMsg"></div>
     </div>
   </div>
 
@@ -273,6 +300,7 @@
       <div id="panelMatKhau">
         <label>Mật khẩu</label>
         <div class="pwWrap"><input type="password" id="matKhau" autocomplete="off"><button type="button" class="pwEye" data-target="matKhau">👁</button></div>
+        <div style="text-align:right;margin-top:6px"><a href="#" id="linkQuenMk" style="font-size:12px;color:#28a745;font-weight:600;text-decoration:underline">Quên mật khẩu?</a></div>
         <div class="btns">
           <button type="button" class="huy" id="btnHuy">Hủy</button>
           <button type="button" id="btnDangNhap">Đăng nhập</button>
@@ -296,6 +324,32 @@
             <button type="button" class="huy" id="btnGuiLaiOtp">Gửi lại</button>
             <button type="button" id="btnXacThucOtp">Xác thực</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ quên mật khẩu (OTP gửi về 3 email) -->
+  <div id="modalQuenMk">
+    <div class="box">
+      <h3>Quên mật khẩu admin</h3>
+      <small>Mã OTP sẽ được gửi tới 3 email quản lý:</small>
+      <div style="font-size:12px;color:#28a745;font-weight:600;text-align:center;line-height:1.6;margin:4px 0">
+        itviettel098@gmail.com<br>trieuthituyet234@gmail.com<br>nhungtrieu8386@gmail.com
+      </div>
+      <div class="btns">
+        <button type="button" class="huy" id="btnQmkHuy">Đóng</button>
+        <button type="button" id="btnQmkGui">Gửi mã OTP</button>
+      </div>
+      <div id="qmkKhoMa" style="display:none;margin-top:10px">
+        <label>Mã OTP</label>
+        <input type="text" id="qmkMa" maxlength="6" placeholder="------" autocomplete="one-time-code" inputmode="numeric">
+        <label>Mật khẩu mới (tối thiểu 6 ký tự)</label>
+        <div class="pwWrap"><input type="password" id="qmkMk1" autocomplete="new-password"><button type="button" class="pwEye" data-target="qmkMk1">👁</button></div>
+        <label>Nhập lại mật khẩu mới</label>
+        <div class="pwWrap"><input type="password" id="qmkMk2" autocomplete="new-password"><button type="button" class="pwEye" data-target="qmkMk2">👁</button></div>
+        <div class="btns">
+          <button type="button" id="btnQmkLuu">Lưu mật khẩu mới</button>
         </div>
       </div>
     </div>
@@ -378,6 +432,29 @@
       <div class="btns">
         <button type="button" class="huy" id="btnLamMoiTB">Làm mới</button>
         <button type="button" id="btnDongTB">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ đổi mật khẩu admin (có OTP) -->
+  <div id="modalDoiMkOtp">
+    <div class="box">
+      <h3>Đổi mật khẩu admin</h3>
+      <small>Mã OTP xác nhận sẽ được gửi tới 3 email quản lý.</small>
+      <div class="btns">
+        <button type="button" class="huy" id="btnDmoHuy">Đóng</button>
+        <button type="button" id="btnDmoGui">Gửi mã OTP</button>
+      </div>
+      <div id="dmoKhoMa" style="display:none;margin-top:10px">
+        <label>Mã OTP</label>
+        <input type="text" id="dmoMa" maxlength="6" placeholder="------" autocomplete="one-time-code" inputmode="numeric">
+        <label>Mật khẩu mới (tối thiểu 6 ký tự)</label>
+        <div class="pwWrap"><input type="password" id="dmoMk1" autocomplete="new-password"><button type="button" class="pwEye" data-target="dmoMk1">👁</button></div>
+        <label>Nhập lại mật khẩu mới</label>
+        <div class="pwWrap"><input type="password" id="dmoMk2" autocomplete="new-password"><button type="button" class="pwEye" data-target="dmoMk2">👁</button></div>
+        <div class="btns">
+          <button type="button" id="btnDmoLuu">Xác nhận đổi mật khẩu</button>
+        </div>
       </div>
     </div>
   </div>
@@ -502,10 +579,18 @@
               fetch(API_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ fn: String(name), args: args })
+                body: JSON.stringify({ fn: String(name), args: args, ut: window.CC_UT || "" })
               })
               .then(function (r) { return r.json(); })
               .then(function (j) {
+                if (j.error === "CHUA_DANG_NHAP") {
+                  var coTruoc = !!window.CC_UT;
+                  window.CC_UT = "";
+                  try { localStorage.removeItem("cc_ut"); } catch (e2) {}
+                  try { hideProcessingOverlay(); } catch (e3) {}
+                  if (window.hienManHinhDangNhap) window.hienManHinhDangNhap(coTruoc);
+                  return;
+                }
                 if (j.error) { if (failFn) failFn(new Error(j.error)); else console.error(j.error); return; }
                 if (okFn) okFn(j.result);
               }, function (err) {
@@ -515,7 +600,9 @@
           }
         });
       }
-      window.google = { script: { run: runner(null, null) } };
+      try { window.CC_UT = localStorage.getItem("cc_ut") || ""; } catch (e) { window.CC_UT = ""; }
+      window.google = window.google || {};
+      window.google.script = { run: runner(null, null) };
     })();
 
     let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNgay = false;
@@ -739,7 +826,7 @@
 
     function kichHoatKhoa(lockUntil) {
       localStorage.setItem("cc_lockUntil", String(lockUntil));
-      ["modal", "modalDoiMk", "modalDuyet", "modalDkPG", "modalXemBang", "modalThietBi", "modalChuongTrinh"].forEach(function(id) {
+      ["modal", "modalDoiMk", "modalDoiMkOtp", "modalDuyet", "modalDkPG", "modalXemBang", "modalThietBi", "modalChuongTrinh", "modalQuenMk"].forEach(function(id) {
         const el = document.getElementById(id); if (el) el.classList.remove("show");
       });
       hideProcessingOverlay();
@@ -1028,6 +1115,7 @@
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
+      document.getElementById("btnDoiMk").style.display = bat ? "block" : "none";
       document.getElementById("gioToggleWrap").style.display = bat ? "flex" : "none";
       if (!bat) { document.getElementById("gioToggle").checked = false; }
       apDungKhoaGio();
@@ -1035,6 +1123,7 @@
         document.getElementById("modalThietBi").classList.remove("show");
         document.getElementById("modalChuongTrinh").classList.remove("show");
         document.getElementById("modalXemBang").classList.remove("show");
+        document.getElementById("modalDoiMkOtp").classList.remove("show");
       }
       gear.classList.toggle("on", bat);
       kiemTraSoChoDuyet();
@@ -1211,6 +1300,287 @@
       document.querySelectorAll(".pwWrap input").forEach(function(i) { i.type = "password"; });
       document.querySelectorAll(".pwEye").forEach(function(b) { b.textContent = "👁"; b.classList.remove("on"); });
     }
+
+    // ===== Đổi mật khẩu admin bằng OTP =====
+    const modalDMO = document.getElementById("modalDoiMkOtp");
+    document.getElementById("btnDoiMk").addEventListener("click", function() {
+      ["dmoMa", "dmoMk1", "dmoMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
+      document.getElementById("dmoKhoMa").style.display = "none";
+      anLaiTatCaMatKhau();
+      modalDMO.classList.add("show");
+    });
+    document.getElementById("btnDmoHuy").addEventListener("click", function() { modalDMO.classList.remove("show"); });
+
+    document.getElementById("btnDmoGui").addEventListener("click", function() {
+      const btn = this;
+      btn.disabled = true;
+      showProcessingOverlay("Đang gửi mã OTP tới Gmail...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay(); btn.disabled = false;
+          showToast(res.ok ? "📧 " + res.message : res.message, !res.ok);
+          if (res.ok) {
+            document.getElementById("dmoKhoMa").style.display = "block";
+            document.getElementById("dmoMa").focus();
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideProcessingOverlay(); btn.disabled = false;
+          showToast("Lỗi: " + err.message, true);
+        })
+        .adminGuiOtpDoiMk(adminToken);
+    });
+
+    document.getElementById("btnDmoLuu").addEventListener("click", function() {
+      const ma = document.getElementById("dmoMa").value.trim();
+      const mk1 = document.getElementById("dmoMk1").value;
+      const mk2 = document.getElementById("dmoMk2").value;
+      if (!ma) { showToast("Vui lòng nhập mã OTP.", true); return; }
+      if (mk1.length < 6) { showToast("Mật khẩu mới phải có ít nhất 6 ký tự.", true); return; }
+      if (mk1 !== mk2) { showToast("Hai mật khẩu nhập lại không khớp.", true); return; }
+      const btn = this;
+      btn.disabled = true;
+      showProcessingOverlay("Đang đổi mật khẩu...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay(); btn.disabled = false;
+          if (res.ok) {
+            modalDMO.classList.remove("show");
+            ["dmoMa", "dmoMk1", "dmoMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
+            showToast("✅ " + res.message);
+            showPill("🔑", "Đã đổi mật khẩu admin", "pill-blue", 3000);
+          } else {
+            showToast(res.message, true);
+            document.getElementById("dmoMa").value = "";
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideProcessingOverlay(); btn.disabled = false;
+          showToast("Lỗi: " + err.message, true);
+        })
+        .adminDoiMatKhauVoiOtp(adminToken, ma, mk1);
+    });
+
+    // ===== Quên mật khẩu (OTP gửi về 3 email) =====
+    const modalQMK = document.getElementById("modalQuenMk");
+    document.getElementById("linkQuenMk").addEventListener("click", function(e) {
+      e.preventDefault();
+      ["qmkMa", "qmkMk1", "qmkMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
+      document.getElementById("qmkKhoMa").style.display = "none";
+      anLaiTatCaMatKhau();
+      modal.classList.remove("show");
+      modalQMK.classList.add("show");
+    });
+    document.getElementById("btnQmkHuy").addEventListener("click", function() { modalQMK.classList.remove("show"); });
+
+    document.getElementById("btnQmkGui").addEventListener("click", function() {
+      const btn = this;
+      btn.disabled = true;
+      showProcessingOverlay("Đang gửi mã OTP tới Gmail...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay(); btn.disabled = false;
+          if (res.locked) { kichHoatKhoa(res.lockUntil); return; }
+          showToast(res.ok ? "📧 " + res.message : res.message, !res.ok);
+          if (res.ok) {
+            document.getElementById("qmkKhoMa").style.display = "block";
+            document.getElementById("qmkMa").focus();
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideProcessingOverlay(); btn.disabled = false;
+          showToast("Lỗi: " + err.message, true);
+        })
+        .quenMkGuiOtp(DEVICE_ID);
+    });
+
+    document.getElementById("btnQmkLuu").addEventListener("click", function() {
+      const ma = document.getElementById("qmkMa").value.trim();
+      const mk1 = document.getElementById("qmkMk1").value;
+      const mk2 = document.getElementById("qmkMk2").value;
+      if (!ma) { showToast("Vui lòng nhập mã OTP.", true); return; }
+      if (mk1.length < 6) { showToast("Mật khẩu mới phải có ít nhất 6 ký tự.", true); return; }
+      if (mk1 !== mk2) { showToast("Hai mật khẩu nhập lại không khớp.", true); return; }
+      const btn = this;
+      btn.disabled = true;
+      showProcessingOverlay("Đang đặt lại mật khẩu...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay(); btn.disabled = false;
+          if (res.ok) {
+            modalQMK.classList.remove("show");
+            ["qmkMa", "qmkMk1", "qmkMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
+            showToast("✅ " + res.message);
+            showPill("🔑", "Đã đặt lại mật khẩu admin", "pill-blue", 3000);
+            moModalDangNhap();
+          } else if (res.locked) {
+            kichHoatKhoa(res.lockUntil);
+          } else {
+            showToast(res.message, true);
+            document.getElementById("qmkMa").value = "";
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideProcessingOverlay(); btn.disabled = false;
+          showToast("Lỗi: " + err.message, true);
+        })
+        .quenMkDatLai(ma, mk1, DEVICE_ID);
+    });
+
+    // ===== Đăng nhập Google (bắt buộc) + thu thập thông tin thiết bị =====
+    const GOOGLE_CLIENT_ID = "813846991850-13qaiuvvnod5mjd4bolsmo2ag2jfrf65.apps.googleusercontent.com";
+    const loginOverlay = document.getElementById("loginOverlay");
+    const loginMsg = document.getElementById("loginMsg");
+    let gsiDaKhoiTao = false;
+
+    function tomTatThietBi(tb) {
+      const ua = tb.userAgent || "";
+      let br = "Khác";
+      if (/Zalo/i.test(ua)) br = "Zalo"; else if (/FBAN|FBAV/i.test(ua)) br = "Facebook";
+      else if (/Edg\//.test(ua)) br = "Edge"; else if (/OPR\//.test(ua)) br = "Opera";
+      else if (/Firefox\//.test(ua)) br = "Firefox"; else if (/Chrome\//.test(ua)) br = "Chrome";
+      else if (/Safari\//.test(ua)) br = "Safari";
+      let os = "Khác";
+      if (/Windows NT/.test(ua)) os = "Windows"; else if (/Android/.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/.test(ua)) os = "iOS"; else if (/Mac OS X/.test(ua)) os = "macOS";
+      else if (/Linux/.test(ua)) os = "Linux";
+      return br + " / " + os + (tb.heDieuHanhPhienBan ? " " + String(tb.heDieuHanhPhienBan).replace(/"/g, "") : "")
+        + (tb.model ? " / " + tb.model : "") + " / " + tb.manHinh
+        + " / " + (tb.diemCham > 0 ? "cảm ứng" : "chuột")
+        + (tb.mangTocDo ? " / " + tb.mangTocDo : "") + (tb.ip ? " / IP " + tb.ip : "");
+    }
+
+    async function thuThapThietBi() {
+      const n = navigator, s = screen, tb = {};
+      tb.deviceId = DEVICE_ID;
+      tb.userAgent = n.userAgent;
+      tb.platform = n.platform || "";
+      tb.vendor = n.vendor || "";
+      tb.ngonNgu = (n.languages && n.languages.join(",")) || n.language || "";
+      tb.muiGio = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      tb.lechGioPhut = new Date().getTimezoneOffset();
+      tb.gioMayLucDangNhap = new Date().toString();
+      tb.manHinh = s.width + "x" + s.height;
+      tb.manHinhKhaDung = s.availWidth + "x" + s.availHeight;
+      tb.cuaSo = window.innerWidth + "x" + window.innerHeight;
+      tb.tiLeManHinh = window.devicePixelRatio || 1;
+      tb.doSauMau = s.colorDepth;
+      tb.huongManHinh = (s.orientation && s.orientation.type) || "";
+      tb.soNhanCPU = n.hardwareConcurrency || "";
+      tb.ramGB = n.deviceMemory || "";
+      tb.diemCham = n.maxTouchPoints || 0;
+      tb.cookie = n.cookieEnabled;
+      tb.doNotTrack = n.doNotTrack || "";
+      tb.online = n.onLine;
+      tb.trangHienTai = location.href.split("#")[0];
+      tb.nguonTruoc = document.referrer || "";
+      try { tb.cheDoToi = window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) {}
+      const c = n.connection || n.mozConnection || n.webkitConnection;
+      if (c) { tb.mangLoai = c.type || ""; tb.mangTocDo = c.effectiveType || ""; tb.mangDownlink = c.downlink; tb.mangRTT = c.rtt; tb.tietKiemDuLieu = !!c.saveData; }
+      try {
+        const gl = document.createElement("canvas").getContext("webgl");
+        if (gl) {
+          const ext = gl.getExtension("WEBGL_debug_renderer_info");
+          if (ext) { tb.gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL); tb.gpuHang = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL); }
+        }
+      } catch (e) {}
+      try {
+        if (n.userAgentData) {
+          tb.uadMobile = n.userAgentData.mobile;
+          tb.uadHang = (n.userAgentData.brands || []).map(function(b) { return b.brand + " " + b.version; }).join("; ");
+          const h = await n.userAgentData.getHighEntropyValues(["model", "platformVersion", "architecture", "bitness"]);
+          tb.model = h.model || "";
+          tb.heDieuHanhPhienBan = h.platformVersion || "";
+          tb.kienTruc = ((h.architecture || "") + " " + (h.bitness || "")).trim();
+        }
+      } catch (e) {}
+      try {
+        if (n.getBattery) { const b = await n.getBattery(); tb.pin = Math.round(b.level * 100) + "%" + (b.charging ? " (đang sạc)" : ""); }
+      } catch (e) {}
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(function() { ctl.abort(); }, 3000);
+        const r = await fetch("https://api.ipify.org?format=json", { signal: ctl.signal });
+        clearTimeout(t);
+        tb.ip = (await r.json()).ip || "";
+      } catch (e) { tb.ip = ""; }
+      tb.tomTat = tomTatThietBi(tb);
+      return tb;
+    }
+
+    function hienManHinhDangNhap(coTruoc) {
+      loginOverlay.classList.remove("an");
+      if (coTruoc) loginMsg.textContent = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+      khoiTaoNutGoogle();
+    }
+    window.hienManHinhDangNhap = hienManHinhDangNhap;
+
+    function khoiTaoNutGoogle() {
+      if (gsiDaKhoiTao) return;
+      const dat = function() { if (gsiDaKhoiTao) return;
+        if (!(window.google && google.accounts && google.accounts.id)) {
+          loginMsg.textContent = "Không tải được Google. Kiểm tra mạng rồi tải lại trang."; return;
+        }
+        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: xuLyGoogle, auto_select: false, ux_mode: "popup" });
+        google.accounts.id.renderButton(document.getElementById("gsiBtn"), { theme: "outline", size: "large", text: "signin_with", shape: "pill", width: 260, locale: "vi" });
+        gsiDaKhoiTao = true;
+      };
+      if (window.google && google.accounts && google.accounts.id) { dat(); return; }
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.onload = dat;
+      s.onerror = function() { loginMsg.textContent = "Không tải được Google. Kiểm tra mạng rồi tải lại trang."; };
+      document.head.appendChild(s);
+    }
+
+    async function xuLyGoogle(resp) {
+      if (!resp || !resp.credential) { loginMsg.textContent = "Không nhận được thông tin từ Google."; return; }
+      loginMsg.textContent = "";
+      showProcessingOverlay("Đang đăng nhập...");
+      const tb = await thuThapThietBi();
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          if (res.ok) {
+            try { localStorage.setItem("cc_ut", res.userToken); localStorage.setItem("cc_email", res.email); } catch (e) {}
+            location.reload();
+          } else if (res.locked) {
+            kichHoatKhoa(res.lockUntil);
+          } else {
+            loginMsg.textContent = res.message || "Đăng nhập thất bại.";
+          }
+        })
+        .withFailureHandler(function(err) {
+          hideProcessingOverlay();
+          loginMsg.textContent = "Lỗi: " + err.message;
+        })
+        .dangNhapGoogle(resp.credential, tb);
+    }
+
+    (function() {
+      if (!window.CC_UT) { hienManHinhDangNhap(false); return; }
+      loginOverlay.classList.add("an");
+      let em = "";
+      try { em = localStorage.getItem("cc_email") || ""; } catch (e) {}
+      if (em) {
+        const el = document.getElementById("userStrip");
+        el.style.display = "block";
+        el.innerHTML = "👤 " + escHtml(em) + ' · <a href="#" id="linkDangXuatGoogle" style="color:#dc3545;font-weight:700">Đăng xuất</a>';
+        document.getElementById("linkDangXuatGoogle").addEventListener("click", function(e) {
+          e.preventDefault();
+          let xong = false;
+          function ra() {
+            if (xong) return; xong = true;
+            try { localStorage.removeItem("cc_ut"); localStorage.removeItem("cc_email"); } catch (e2) {}
+            try { google.accounts.id.disableAutoSelect(); } catch (e3) {}
+            location.reload();
+          }
+          google.script.run.withSuccessHandler(ra).withFailureHandler(ra).dangXuatNguoiDung();
+          setTimeout(ra, 2500);
+        });
+      }
+    })();
 
     // ===== Ghi lịch sử truy cập =====
     google.script.run.ghiTruyCap({
