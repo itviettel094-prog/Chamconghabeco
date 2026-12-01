@@ -2667,6 +2667,7 @@ function themOption(select, text) {
           : "Hiện chưa đặt lịch đóng/mở.";
       }).kiemTraKhoaApp();
     }
+    modalLA.addEventListener("click", function(e) { if (e.target === modalLA) modalLA.classList.remove("show"); });
     document.getElementById("btnLichApp").addEventListener("click", function() {
       modalLA.classList.add("show");
       napLichApp();
@@ -2677,7 +2678,7 @@ function themOption(select, text) {
         .withSuccessHandler(function(res) {
           hideProcessingOverlay();
           showToast(res.ok ? "✅ " + res.message : res.message, !res.ok);
-          if (res.ok) { napLichApp(); kiemTraKhoaAppHienTai(); }
+          if (res.ok) { modalLA.classList.remove("show"); kiemTraKhoaAppHienTai(); }
         })
         .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
         .adminDatLichKhoaApp(adminToken, "", "");
