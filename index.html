@@ -576,7 +576,7 @@
             if (name === "withFailureHandler") return function (f) { return runner(okFn, f); };
             return function () {
               const args = Array.prototype.slice.call(arguments);
-              fetch(API_URL, {
+              fetchThuLai(API_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify({ fn: String(name), args: args, ut: window.CC_UT || "" })
@@ -605,7 +605,26 @@
       window.google.script = { run: runner(null, null) };
     })();
 
-    let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNgay = false;
+    const THU_LAI_AN_TOAN = { duyetTheoToken: 1, huyTheoToken: 1, layDanhSachChoDuyet: 1, layDanhSachChoDuyetCongKhai: 1, layDuLieuForm: 1 };
+function fetchThuLai(url, opts, lan) {
+  lan = lan || 0;
+  let fn = "";
+  try { fn = JSON.parse(opts.body).fn; } catch (e) {}
+  if (!THU_LAI_AN_TOAN[fn]) return fetch(url, opts);
+  return fetch(url, opts).then(function(r) {
+    return r.text().then(function(t) {
+      let j = null;
+      try { j = JSON.parse(t); } catch (e) {}
+      const loiTam = !j || (j.error && /lock|too many|quá nhiều|timed out/i.test(j.error));
+      if (loiTam && lan < 3) throw new Error("tam");
+      return new Response(t, { status: 200 });
+    });
+  }).catch(function(err) {
+    if (lan >= 3) throw err;
+    return new Promise(function(ok) { setTimeout(ok, 2500 * (lan + 1)); }).then(function() { return fetchThuLai(url, opts, lan + 1); });
+  });
+}
+let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNgay = false;
 
     function apDungKhoaNgay() {
       document.getElementById("ngay").disabled = !(adminToken || choPhepChonNgay);
@@ -798,7 +817,17 @@
     }
 
     const UU_TIEN_SUP = ["Đặng Minh Ngọc", "Trần Thị Dung", "Nguyễn Ngọc Tài"];
-const UU_TIEN_CH = ["Sáng Điển", "TẠP HÓA PHƯƠNG QUYÊN", "TẠP HÓA BẨY CHÍN", "NGỌC HẢI Đổi Thành ATD Mart", "Tạp Hoá Thu Hương", "Tạp Hóa Hường Trường", "Tạp Hóa Định Hạnh", "Tạp Hóa Hòa Huệ Mart", "CHUYỂN TUYẾT"];
+const UU_TIEN_CH = [
+  { ten: "NGỌC HẢI Đổi Thành ATD Mart", diaChi: "162 Thôn Tràng Cát, Thanh Oai, Hà Nội" },
+  { ten: "Sáng Điển", diaChi: "Thôn Văn Mỹ, Trần Phú, Hà Nội" },
+  { ten: "TẠP HÓA PHƯƠNG QUYÊN", diaChi: "An Phú, Chương Mỹ, Hà Nội" },
+  { ten: "CHUYỂN TUYẾT", diaChi: "122 Dốc Mọc, Dân Hòa, Hà Nội" },
+  { ten: "TẠP HÓA BẨY CHÍN", diaChi: "Chúc Đồng, Chương Mỹ, Hà Nội" },
+  { ten: "Tạp Hoá Thu Hương", diaChi: "Cầu Ba Thá, Ứng Thiên, Hà Nội" },
+  { ten: "Tạp Hóa Hường Trường", diaChi: "Quảng Bị, Hà Nội" },
+  { ten: "Tạp Hóa Định Hạnh", diaChi: "Chợ Trường Yên Chương Mỹ" },
+  { ten: "Tạp Hóa Hòa Huệ Mart", diaChi: "Ngã Ba Cờ Quạt, Hòa Phú, Hà Nội" }
+];
 const MAU_CAU_VONG = ["#e53935", "#fb8c00", "#43a047", "#1e88e5", "#8e24aa", "#d81b60", "#00897b", "#f4511e", "#6d4c41"];
 
 function chuanKhoa(s) {
@@ -806,11 +835,23 @@ function chuanKhoa(s) {
 }
 
 function themDsUuTien(select, ds, uuTien) {
-  const khoa = uuTien.map(chuanKhoa);
+  const laDiaChi = uuTien.length > 0 && typeof uuTien[0] === "object";
   const dau = [], con = [];
   ds.forEach(function(t) {
-    const i = khoa.indexOf(chuanKhoa(t));
-    if (i >= 0) dau.push({ t: t, i: i }); else con.push(t);
+    let idx = -1;
+    if (laDiaChi) {
+      const diaChiCuaHang = chuanKhoa(cuaHang[t] || "");
+      for (let i = 0; i < uuTien.length; i++) {
+        if (chuanKhoa(uuTien[i].ten) === chuanKhoa(t) &&
+            chuanKhoa(uuTien[i].diaChi) === diaChiCuaHang) {
+          idx = i; break;
+        }
+      }
+    } else {
+      const khoa = uuTien.map(chuanKhoa);
+      idx = khoa.indexOf(chuanKhoa(t));
+    }
+    if (idx >= 0) dau.push({ t: t, i: idx }); else con.push(t);
   });
   dau.sort(function(a, b) { return a.i - b.i; });
   con.sort(function(a, b) { return a.localeCompare(b, "vi"); });
@@ -1016,7 +1057,7 @@ function themOption(select, text) {
         .layDanhSachChoDuyetCongKhai();
     }
     kiemTraSoChoDuyet();
-    setInterval(kiemTraSoChoDuyet, 30000);
+    setInterval(kiemTraSoChoDuyet, 120000);
 
     // =====================================================================
     // ===== GỬI CHẤM CÔNG (overlay + toast giống bản tham khảo) =====
@@ -1902,7 +1943,7 @@ function themOption(select, text) {
     }
 
     function duyetLo(rows, batDau, nhan) {
-      const BATCH = 5;
+      const BATCH = 3;
       const lo = rows.slice(batDau, batDau + BATCH);
       if (lo.length === 0) {
         hideProcessingOverlay();
@@ -2655,7 +2696,7 @@ function themOption(select, text) {
       }).kiemTraKhoaApp();
     }
     kiemTraKhoaAppHienTai();
-    setInterval(kiemTraKhoaAppHienTai, 20000);
+    setInterval(kiemTraKhoaAppHienTai, 60000);
 
     // =====================================================================
     // ===== SỬA / XÓA NGÀY CÔNG TỪNG PG (admin, trong phiếu chi tiết) =====
