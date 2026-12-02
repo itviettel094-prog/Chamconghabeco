@@ -1204,9 +1204,14 @@ function themOption(select, text, soThuTu) {
         if (!anhEl[t]) {
           const d = document.createElement("div");
           d.className = "anhSlot";
-          d.style.cssText = "border:1px solid #d0e8d5;border-radius:8px;padding:6px;margin-bottom:6px";
-          d.innerHTML = '<div style="font-size:12px;font-weight:700;color:#28a745;margin-bottom:4px;text-align:center">📍 ' + escHtml(t) + '</div>'
-            + '<input type="file" class="anhFile" accept="image/*" style="padding:4px">';
+          d.style.cssText = "display:flex;align-items:center;gap:8px;border:1px solid #d0e8d5;border-radius:8px;padding:4px 6px;margin-bottom:4px";
+          d.innerHTML = '<div style="flex:1;min-width:0;font-size:12px;font-weight:700;color:#28a745;text-align:left;word-break:break-word">📍 ' + escHtml(t) + '</div>'
+            + '<label class="anhNut" style="flex:none;margin:0;display:flex;align-items:center;gap:4px;background:#e8f5e9;border:1px solid #28a745;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:#28a745;cursor:pointer;text-transform:none;max-width:45%">'
+            + '<span class="anhTen" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📎 Đính kèm</span>'
+            + '<input type="file" class="anhFile" accept="image/*" style="display:none;width:0;height:0;padding:0;border:0"></label>';
+          d.querySelector(".anhFile").addEventListener("change", function() {
+            d.querySelector(".anhTen").textContent = this.files[0] ? "✅ " + this.files[0].name : "📎 Đính kèm";
+          });
           anhEl[t] = d;
         }
         box.appendChild(anhEl[t]);
