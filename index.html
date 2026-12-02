@@ -1187,6 +1187,45 @@ function themOption(select, text, soThuTu) {
       }));
     }
 
+    const anhEl = {};
+
+    function anhCapNhatDsCh() {
+      const wrap = document.getElementById("anhWrap");
+      const ten = Object.keys(csChon);
+      if (!ten.length) { Object.keys(anhEl).forEach(function(k) { delete anhEl[k]; }); }
+      let box = document.getElementById("anhList");
+      if (!box) {
+        wrap.innerHTML = '<label id="anhLabel">Ảnh đính kèm (mỗi cửa hàng 1 ảnh)</label><div id="anhList"></div>';
+        box = document.getElementById("anhList");
+      }
+      document.getElementById("anhLabel").style.display = ten.length ? "" : "none";
+      while (box.firstChild) box.removeChild(box.firstChild);
+      ten.forEach(function(t) {
+        if (!anhEl[t]) {
+          const d = document.createElement("div");
+          d.className = "anhSlot";
+          d.style.cssText = "border:1px solid #d0e8d5;border-radius:8px;padding:6px;margin-bottom:6px";
+          d.innerHTML = '<div style="font-size:12px;font-weight:700;color:#28a745;margin-bottom:4px;text-align:center">📍 ' + escHtml(t) + '</div>'
+            + '<input type="file" class="anhFile" accept="image/*" style="padding:4px">';
+          anhEl[t] = d;
+        }
+        box.appendChild(anhEl[t]);
+      });
+    }
+
+    function anhThuThap() {
+      const ds = [];
+      Object.keys(csChon).forEach(function(t) {
+        const el = anhEl[t];
+        if (!el) return;
+        const f = el.querySelector(".anhFile").files[0];
+        if (f) ds.push({ f: f, noi: t });
+      });
+      return Promise.all(ds.map(function(x) {
+        return anhNen(x.f).then(function(b64) { return { noiLamViec: x.noi, data: b64 }; });
+      }));
+    }
+
     function csMoDanhSachCuaHang(filter) {
       const box = document.getElementById("csDsCuaHang");
       const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
