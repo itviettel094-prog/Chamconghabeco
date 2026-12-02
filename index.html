@@ -1245,7 +1245,7 @@ function themOption(select, text, soThuTu) {
     });
 
     document.getElementById("pg").addEventListener("change", function() {
-      if (this.value === "__SUP__") { datCheDoSup(true); return; }
+      if (this.value === "__SUP__" || /^sup\s*-\s*/i.test(String(this.value || "").trim())) { datCheDoSup(true); return; }
       if (window.cheDoSup) datCheDoSup(false);
       const gio = gioMacDinhPG[this.value];
       if (gio) {
