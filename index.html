@@ -2560,7 +2560,7 @@ function themOption(select, text) {
 function xbSpecBang(b) {
       const bd = 'border:1px solid #ccc;padding:3px;text-align:center;';
       const head = '<div style="text-align:center;font-weight:bold;font-size:15px;color:' + XB_MAU + ';">HỆ THỐNG CHẤM CÔNG - BẢNG CHẤM CÔNG THÁNG ' + escHtml(b.thang) + '/' + escHtml(b.nam) + '</div>'
-        + '<div style="text-align:center;font-weight:bold;font-size:13px;margin-top:2px;">CHƯƠNG TRÌNH: ' + escHtml(b.chuongTrinh) + xbKhoangNgay(b) + '</div>'
+        + '<div style="text-align:center;font-weight:bold;font-size:12px;color:' + XB_MAU + ';margin-top:2px;">CHƯƠNG TRÌNH: ' + escHtml(b.chuongTrinh) + xbKhoangNgay(b) + '</div>'
         + '<div style="text-align:center;font-size:10px;color:#666;margin:3px 0 2px;">Số PG: ' + b.rows.length + '</div>'
         + '<div style="text-align:center;font-size:11px;font-weight:bold;color:' + XB_MAU + ';margin:0 0 8px;">Người yêu cầu xuất: ' + escHtml(xbNguoiXuat()) + ' &nbsp;|&nbsp; Thời gian xuất: ' + escHtml(b.gioXuat || xbGioXuat()) + '</div>';
 
@@ -2804,7 +2804,7 @@ function xbSpecBang(b) {
     function xbAoaBang(b) {
       const aoa = [];
       const dongTieuDe = []; // các dòng cần tô xanh (0-based)
-      aoa.push(["BẢNG CHẤM CÔNG THÁNG " + b.thang + "/" + b.nam + " - " + b.chuongTrinh]);
+      aoa.push(["HỆ THỐNG CHẤM CÔNG - BẢNG CHẤM CÔNG THÁNG " + b.thang + "/" + b.nam]); aoa.push(["CHƯƠNG TRÌNH: " + b.chuongTrinh + xbKhoangNgay(b).replace(/&nbsp;/g, " ")]);
       dongTieuDe.push(aoa.length - 1);
       aoa.push(["Số PG: " + b.rows.length]);
       aoa.push(["Người yêu cầu xuất: " + xbNguoiXuat() + "   |   Thời gian xuất: " + (b.gioXuat || xbGioXuat())]);
@@ -2834,7 +2834,7 @@ function xbSpecBang(b) {
       }
       wB.push(8);
       return { aoa: aoa, dongXanh: dongTieuDe,
-        meta: { nCols: wB.length, hdr: 4, d0: 5, d1: 4 + b.rows.length, w: wB, merge: [0, 1, 2], left: [1, 2], sun: cn, dayFrom: 3, dayTo: wB.length - 2 } };
+        meta: { nCols: wB.length, hdr: 5, d0: 6, d1: 5 + b.rows.length, w: wB, merge: [0, 1, 2, 3], left: [1, 2], sun: cn, dayFrom: 3, dayTo: wB.length - 2 } };
     }
 
     function xbAoaPhieu(d) {
@@ -2875,7 +2875,7 @@ function xbSpecBang(b) {
       ws["!merges"] = m.merge.map(function(r) { return { s: { r: r, c: 0 }, e: { r: r, c: n - 1 } }; }).concat([{ s: { r: last, c: 0 }, e: { r: last, c: n - 2 } }]);
       const rowsH = [];
       m.merge.forEach(function(r, i) {
-        put(r, 0, { font: { bold: true, sz: i === 0 ? 14 : 10, color: { rgb: "FF1E7E34" } }, alignment: { horizontal: "center", vertical: "center" } });
+        put(r, 0, { font: { bold: true, sz: i === 0 ? 14 : (i === 1 ? 12 : 10), color: { rgb: "FF1E7E34" } }, alignment: { horizontal: "center", vertical: "center" } });
       });
       rowsH[0] = { hpt: 24 };
       for (let c = 0; c < n; c++) {
