@@ -430,6 +430,7 @@
         <button type="button" class="huy" id="btnXbLamMoi">🔄 Làm mới</button>
         <button type="button" id="btnXbIn" style="background:#1976d2">🖨️ In</button>
         <button type="button" id="btnXbPdf" style="background:#e67e00">📥 PDF</button>
+        <button type="button" id="btnXbExcel" style="background:#1e7e34">📊 Excel</button>
         <button type="button" id="btnXbDong">Đóng</button>
       </div>
     </div>
@@ -2340,7 +2341,8 @@ function themOption(select, text) {
 
       html += '<div class="xbBtns" style="max-width:420px;margin:6px auto;">'
         + '<button type="button" onclick="xbInHoacPdf()" style="background:#1976d2;margin-top:4px">🖨️ IN PHIẾU</button>'
-        + '<button type="button" onclick="xbTaiPdfHienTai()" style="background:#e67e00;margin-top:4px">📥 PDF PHIẾU</button></div>';
+        + '<button type="button" onclick="xbTaiPdfHienTai()" style="background:#e67e00;margin-top:4px">📥 PDF PHIẾU</button>'
+        + '<button type="button" onclick="xbXuatExcelHienTai(this)" style="background:#1e7e34;margin-top:4px">📊 EXCEL PHIẾU</button></div>';
 
       const lam = {};
       d.ngay.forEach(function(n) { lam[n.d] = true; });
@@ -2613,6 +2615,94 @@ function themOption(select, text) {
 
     function xbTenFile(s) { return String(s || "").replace(/[^\w\u00C0-\u1EF9-]+/g, "-"); }
 
+    // =====================================================================
+    // ===== XUẤT EXCEL (SheetJS) =====
+    // =====================================================================
+    function xbEnsureXlsxLib(cb, onErr) {
+      if (typeof XLSX !== "undefined") { cb(); return; }
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      s.onload = cb;
+      s.onerror = onErr;
+      document.head.appendChild(s);
+    }
+
+    function xbAoaBang(b) {
+      const aoa = [];
+      aoa.push(["BẢNG CHẤM CÔNG THÁNG " + b.thang + "/" + b.nam + " - " + b.chuongTrinh]);
+      aoa.push(["Ngày xuất: " + (b.gioXuat || xbGioXuat())]);
+      aoa.push([]);
+      const header = ["STT", "Tên PG", "SUP"];
+      for (let d = 1; d <= b.soNgay; d++) {
+        const thu = new Date(Number(b.nam), Number(b.thang) - 1, d).getDay();
+        header.push(d + " (" + XB_THU[thu] + ")");
+      }
+      header.push("Tổng");
+      aoa.push(header);
+      b.rows.forEach(function(r, i) {
+        const row = [i + 1, r.pg, r.sup];
+        for (let d = 1; d <= b.soNgay; d++) row.push(r.ngayCong[d - 1] || "");
+        row.push(r.tong);
+        aoa.push(row);
+      });
+      aoa.push([]);
+      aoa.push(["", "", "TỔNG CÔNG TOÀN BẢNG", "", "", b.tongTatCa]);
+      return aoa;
+    }
+
+    function xbAoaPhieu(d) {
+      const aoa = [];
+      aoa.push(["PHIẾU CÔNG CHI TIẾT - " + d.pg]);
+      aoa.push(["Chương trình: " + d.chuongTrinh, "Tháng " + d.thang + "/" + d.nam]);
+      aoa.push(["SUP phụ trách: " + d.sup]);
+      aoa.push([]);
+      aoa.push(["STT", "Ngày", "Thứ", "Nơi làm việc", "Giờ làm", "Công"]);
+      d.ngay.forEach(function(n, i) {
+        aoa.push([i + 1, n.ngay, n.thu, n.noi, n.gio, n.cong]);
+      });
+      if (!d.ngay.length) aoa.push(["", "", "", "Chưa có ngày công nào trong tháng này.", "", ""]);
+      aoa.push([]);
+      aoa.push(["", "", "", "", "Tổng số công trong tháng", d.tong]);
+      return aoa;
+    }
+
+    function xbTaiExcel(aoa, sheetName, fileName, btn) {
+      if (btn) btn.disabled = true;
+      showProcessingOverlay("Đang tạo file Excel...");
+      xbEnsureXlsxLib(function() {
+        try {
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          ws["!cols"] = aoa[3] ? aoa[3].map(function() { return { wch: 11 }; }) : [];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+          XLSX.writeFile(wb, fileName);
+          hideProcessingOverlay(); if (btn) btn.disabled = false;
+          showToast("✅ Đã tải Excel: " + fileName);
+          showPill("📊", "Đã tải file Excel", "pill-blue", 3000);
+        } catch (e) {
+          hideProcessingOverlay(); if (btn) btn.disabled = false;
+          showToast("Lỗi xuất Excel: " + e, true);
+        }
+      }, function() {
+        hideProcessingOverlay(); if (btn) btn.disabled = false;
+        showToast("Không tải được thư viện Excel!", true);
+      });
+    }
+
+    function xbXuatExcelHienTai(btn) {
+      if (xbCheDo === "ct") {
+        if (!xbChiTiet) { xbBaoLoi("Chưa có dữ liệu để xuất Excel."); return; }
+        const d = xbChiTiet;
+        xbTaiExcel(xbAoaPhieu(d), "PhieuCong",
+          "PhieuCong_" + xbTenFile(d.pg) + "_T" + d.thang + "-" + d.nam + ".xlsx", btn);
+        return;
+      }
+      const bl = xbLayBangDaLoc();
+      if (!bl || !bl.rows.length) { xbBaoLoi("Chưa có dữ liệu để xuất Excel."); return; }
+      xbTaiExcel(xbAoaBang(bl), "BangChamCong",
+        "BangChamCong_" + xbTenFile(bl.chuongTrinh) + "_T" + bl.thang + "-" + bl.nam + ".xlsx", btn);
+    }
+
     function xbSpecHienTai() {
       if (xbCheDo === "ct") {
         if (!xbChiTiet) return null;
@@ -2664,6 +2754,7 @@ function themOption(select, text) {
     }
     document.getElementById("btnXbIn").addEventListener("click", xbInHoacPdf);
     document.getElementById("btnXbPdf").addEventListener("click", xbTaiPdfHienTai);
+    document.getElementById("btnXbExcel").addEventListener("click", function() { xbXuatExcelHienTai(this); });
 
     document.getElementById("btnXemBang").addEventListener("click", function() {
       modalXB.classList.add("show");
