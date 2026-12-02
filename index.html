@@ -2401,7 +2401,8 @@ function themOption(select, text) {
       const bd = 'border:1px solid #ccc;padding:3px;text-align:center;';
       const head = '<div style="text-align:center;font-weight:bold;font-size:15px;color:' + XB_MAU + ';">HỆ THỐNG CHẤM CÔNG - BẢNG CHẤM CÔNG THÁNG ' + escHtml(b.thang) + '/' + escHtml(b.nam) + '</div>'
         + '<div style="text-align:center;font-weight:bold;font-size:13px;margin-top:2px;">Chương trình: ' + escHtml(b.chuongTrinh) + '</div>'
-        + '<div style="text-align:center;font-size:10px;color:#666;margin:3px 0 8px;">Ngày giờ xuất dữ liệu: ' + escHtml(b.gioXuat || xbGioXuat()) + ' &nbsp;|&nbsp; Số PG: ' + b.rows.length + '</div>';
+        + '<div style="text-align:center;font-size:10px;color:#666;margin:3px 0 2px;">Số PG: ' + b.rows.length + '</div>'
+        + '<div style="text-align:center;font-size:11px;font-weight:bold;color:' + XB_MAU + ';margin:0 0 8px;">Người yêu cầu xuất: ' + escHtml(xbNguoiXuat()) + ' &nbsp;|&nbsp; Thời gian xuất: ' + escHtml(b.gioXuat || xbGioXuat()) + '</div>';
 
       let thead = '<thead style="display:table-header-group;"><tr style="background:' + XB_MAU + ';color:#fff;">'
         + '<th style="' + bd + '">STT</th><th style="' + bd + 'text-align:left;">Tên PG</th><th style="' + bd + '">SUP</th>';
@@ -2460,7 +2461,8 @@ function themOption(select, text) {
 
       const head = '<div style="text-align:center;margin-bottom:10px;">'
         + '<div style="font-size:15px;font-weight:bold;color:' + XB_MAU + ';">HỆ THỐNG CHẤM CÔNG TỰ ĐỘNG - PHIẾU CÔNG CHI TIẾT</div>'
-        + '<div style="font-size:11px;color:#28a745;font-style:italic;margin-top:3px;">Chương trình: ' + escHtml(d.chuongTrinh) + ' | Tháng ' + escHtml(d.thang) + '/' + escHtml(d.nam) + ' | Ngày xuất: ' + escHtml(d.gioXuat || xbGioXuat()) + '</div></div>'
+        + '<div style="font-size:11px;color:' + XB_MAU + ';font-style:italic;margin-top:3px;">Chương trình: ' + escHtml(d.chuongTrinh) + ' | Tháng ' + escHtml(d.thang) + '/' + escHtml(d.nam) + '</div>'
+        + '<div style="font-size:11px;font-weight:bold;color:' + XB_MAU + ';margin-top:2px;">Người yêu cầu xuất: ' + escHtml(xbNguoiXuat()) + ' &nbsp;|&nbsp; Thời gian xuất: ' + escHtml(d.gioXuat || xbGioXuat()) + '</div></div>'
         + '<div style="border:1.5px solid ' + XB_MAU + ';border-radius:8px;padding:10px;margin-bottom:10px;">'
         + '<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:#888;font-size:11px;">Họ và tên PG:</span><span style="font-weight:bold;font-size:12px;">' + escHtml(d.pg) + '</span></div>'
         + '<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:#888;font-size:11px;">SUP phụ trách:</span><span style="font-weight:bold;font-size:12px;">' + escHtml(d.sup) + '</span></div>'
@@ -2619,18 +2621,34 @@ function themOption(select, text) {
     // ===== XUẤT EXCEL (SheetJS) =====
     // =====================================================================
     function xbEnsureXlsxLib(cb, onErr) {
-      if (typeof XLSX !== "undefined") { cb(); return; }
+      if (typeof XLSX !== "undefined" && XLSX.utils && XLSX.utils.aoa_to_sheet) { cb(); return; }
       const s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      s.src = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js";
       s.onload = cb;
       s.onerror = onErr;
       document.head.appendChild(s);
     }
 
+    function xbNguoiXuat() {
+      try { return localStorage.getItem("cc_email") || "Không xác định"; }
+      catch (e) { return "Không xác định"; }
+    }
+
+    const XB_XANH_RGB = "FF1E7E34";
+
+    function xbToMauXanh(ws, diaChi) {
+      if (!ws[diaChi]) ws[diaChi] = { t: "s", v: "" };
+      ws[diaChi].s = Object.assign({}, ws[diaChi].s, { font: { bold: true, color: { rgb: XB_XANH_RGB } } });
+    }
+
     function xbAoaBang(b) {
       const aoa = [];
+      const dongTieuDe = []; // các dòng cần tô xanh (0-based)
       aoa.push(["BẢNG CHẤM CÔNG THÁNG " + b.thang + "/" + b.nam + " - " + b.chuongTrinh]);
-      aoa.push(["Ngày xuất: " + (b.gioXuat || xbGioXuat())]);
+      dongTieuDe.push(aoa.length - 1);
+      aoa.push(["Số PG: " + b.rows.length]);
+      aoa.push(["Người yêu cầu xuất: " + xbNguoiXuat() + "   |   Thời gian xuất: " + (b.gioXuat || xbGioXuat())]);
+      dongTieuDe.push(aoa.length - 1);
       aoa.push([]);
       const header = ["STT", "Tên PG", "SUP"];
       for (let d = 1; d <= b.soNgay; d++) {
@@ -2647,14 +2665,19 @@ function themOption(select, text) {
       });
       aoa.push([]);
       aoa.push(["", "", "TỔNG CÔNG TOÀN BẢNG", "", "", b.tongTatCa]);
-      return aoa;
+      dongTieuDe.push(aoa.length - 1);
+      return { aoa: aoa, dongXanh: dongTieuDe };
     }
 
     function xbAoaPhieu(d) {
       const aoa = [];
+      const dongTieuDe = [];
       aoa.push(["PHIẾU CÔNG CHI TIẾT - " + d.pg]);
+      dongTieuDe.push(aoa.length - 1);
       aoa.push(["Chương trình: " + d.chuongTrinh, "Tháng " + d.thang + "/" + d.nam]);
       aoa.push(["SUP phụ trách: " + d.sup]);
+      aoa.push(["Người yêu cầu xuất: " + xbNguoiXuat() + "   |   Thời gian xuất: " + (d.gioXuat || xbGioXuat())]);
+      dongTieuDe.push(aoa.length - 1);
       aoa.push([]);
       aoa.push(["STT", "Ngày", "Thứ", "Nơi làm việc", "Giờ làm", "Công"]);
       d.ngay.forEach(function(n, i) {
@@ -2663,16 +2686,27 @@ function themOption(select, text) {
       if (!d.ngay.length) aoa.push(["", "", "", "Chưa có ngày công nào trong tháng này.", "", ""]);
       aoa.push([]);
       aoa.push(["", "", "", "", "Tổng số công trong tháng", d.tong]);
-      return aoa;
+      dongTieuDe.push(aoa.length - 1);
+      return { aoa: aoa, dongXanh: dongTieuDe };
     }
 
-    function xbTaiExcel(aoa, sheetName, fileName, btn) {
+    function xbTaiExcel(data, sheetName, fileName, btn) {
       if (btn) btn.disabled = true;
       showProcessingOverlay("Đang tạo file Excel...");
       xbEnsureXlsxLib(function() {
         try {
+          const aoa = data.aoa, dongXanh = data.dongXanh || [];
           const ws = XLSX.utils.aoa_to_sheet(aoa);
-          ws["!cols"] = aoa[3] ? aoa[3].map(function() { return { wch: 11 }; }) : [];
+          const soCot = aoa.reduce(function(m, r) { return Math.max(m, r.length); }, 1);
+          ws["!cols"] = Array.from({ length: soCot }, function() { return { wch: 11 }; });
+          dongXanh.forEach(function(r) {
+            for (let c = 0; c < soCot; c++) {
+              const diaChi = XLSX.utils.encode_cell({ r: r, c: c });
+              if (ws[diaChi] !== undefined) xbToMauXanh(ws, diaChi);
+            }
+            const diaChiA = XLSX.utils.encode_cell({ r: r, c: 0 });
+            xbToMauXanh(ws, diaChiA);
+          });
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
           XLSX.writeFile(wb, fileName);
