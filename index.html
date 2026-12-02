@@ -2803,7 +2803,7 @@ function themOption(select, text) {
       const header = ["STT", "Tên PG", "SUP"];
       for (let d = 1; d <= b.soNgay; d++) {
         const thu = new Date(Number(b.nam), Number(b.thang) - 1, d).getDay();
-        header.push(d + " (" + XB_THU[thu] + ")");
+        header.push(d + "\n" + XB_THU[thu]);
       }
       header.push("Tổng");
       aoa.push(header);
@@ -2814,7 +2814,7 @@ function themOption(select, text) {
         aoa.push(row);
       });
       aoa.push([]);
-      aoa.push(["", "", "TỔNG CÔNG TOÀN BẢNG", "", "", b.tongTatCa]);
+      aoa.pop(); const tot = new Array(4 + b.soNgay).fill(""); tot[0] = "TỔNG CÔNG TOÀN BẢNG"; tot[tot.length - 1] = b.tongTatCa; aoa.push(tot);
       dongTieuDe.push(aoa.length - 1);
       const wB = [5, 24, 20];
       const cn = [];
@@ -2824,7 +2824,7 @@ function themOption(select, text) {
       }
       wB.push(8);
       return { aoa: aoa, dongXanh: dongTieuDe,
-        meta: { nCols: wB.length, hdr: 4, d0: 5, d1: 4 + b.rows.length, w: wB, merge: [0, 1, 2], left: [1, 2], sun: cn } };
+        meta: { nCols: wB.length, hdr: 4, d0: 5, d1: 4 + b.rows.length, w: wB, merge: [0, 1, 2], left: [1, 2], sun: cn, dayFrom: 3, dayTo: wB.length - 2 } };
     }
 
     function xbAoaPhieu(d) {
@@ -2832,7 +2832,7 @@ function themOption(select, text) {
       const dongTieuDe = [];
       aoa.push(["PHIẾU CÔNG CHI TIẾT - " + d.pg]);
       dongTieuDe.push(aoa.length - 1);
-      aoa.push(["Chương trình: " + d.chuongTrinh, "Tháng " + d.thang + "/" + d.nam]);
+      aoa.push(["Chương trình: " + d.chuongTrinh + "   |   Tháng " + d.thang + "/" + d.nam]);
       aoa.push(["SUP phụ trách: " + d.sup]);
       aoa.push(["Người yêu cầu xuất: " + xbNguoiXuat() + "   |   Thời gian xuất: " + (d.gioXuat || xbGioXuat())]);
       dongTieuDe.push(aoa.length - 1);
@@ -2843,17 +2843,17 @@ function themOption(select, text) {
       });
       if (!d.ngay.length) aoa.push(["", "", "", "Chưa có ngày công nào trong tháng này.", "", ""]);
       aoa.push([]);
-      aoa.push(["", "", "", "", "Tổng số công trong tháng", d.tong]);
+      aoa.pop(); aoa.push(["Tổng số công trong tháng", "", "", "", "", d.tong]);
       dongTieuDe.push(aoa.length - 1);
       return { aoa: aoa, dongXanh: dongTieuDe,
-        meta: { nCols: 6, hdr: 5, d0: 6, d1: 5 + Math.max(1, d.ngay.length), w: [5, 12, 6, 36, 15, 8], merge: [0, 3], left: [3], sun: [] } };
+        meta: { nCols: 6, hdr: 5, d0: 6, d1: 5 + Math.max(1, d.ngay.length), w: [5, 12, 6, 36, 15, 8], merge: [0, 1, 2, 3], left: [3], sun: [] } };
     }
 
     function xbStyleSheet(ws, data) {
       const m = data.meta;
       if (!m) return;
       const aoa = data.aoa, n = m.nCols, last = aoa.length - 1;
-      const thin = { style: "thin", color: { rgb: "FFCCCCCC" } };
+      const thin = { style: "thin", color: { rgb: "FF000000" } };
       const bd = { top: thin, bottom: thin, left: thin, right: thin };
       const fill = function(rgb) { return { patternType: "solid", fgColor: { rgb: rgb } }; };
       const put = function(r, c, s) {
@@ -2861,8 +2861,8 @@ function themOption(select, text) {
         if (!ws[a]) ws[a] = { t: "s", v: "" };
         ws[a].s = s;
       };
-      ws["!cols"] = m.w.map(function(x) { return { wch: x }; });
-      ws["!merges"] = m.merge.map(function(r) { return { s: { r: r, c: 0 }, e: { r: r, c: n - 1 } }; });
+      ws["!cols"] = m.w.map(function(x, c) { if (m.dayFrom !== undefined && c >= m.dayFrom && c <= m.dayTo) return { wch: 5 }; let mx = 0; for (let r = m.hdr; r <= m.d1; r++) { const v = aoa[r] && aoa[r][c]; if (v === undefined || v === null || v === "") continue; String(v).split("\n").forEach(function(l) { mx = Math.max(mx, l.length); }); } return { wch: Math.min(45, Math.max(6, Math.ceil(mx * 1.15) + 3)) }; });
+      ws["!merges"] = m.merge.map(function(r) { return { s: { r: r, c: 0 }, e: { r: r, c: n - 1 } }; }).concat([{ s: { r: last, c: 0 }, e: { r: last, c: n - 2 } }]);
       const rowsH = [];
       m.merge.forEach(function(r, i) {
         put(r, 0, { font: { bold: true, sz: i === 0 ? 14 : 10, color: { rgb: "FF1E7E34" } }, alignment: { horizontal: "center", vertical: "center" } });
@@ -2873,7 +2873,7 @@ function themOption(select, text) {
         put(m.hdr, c, { font: { bold: true, color: { rgb: "FFFFFFFF" } }, fill: fill(sun ? "FFC55A11" : "FF28A745"),
           alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: bd });
       }
-      rowsH[m.hdr] = { hpt: 24 };
+      rowsH[m.hdr] = { hpt: 34 };
       for (let r = m.d0; r <= m.d1; r++) {
         const alt = (r - m.d0) % 2 === 1;
         for (let c = 0; c < n; c++) {
