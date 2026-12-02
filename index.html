@@ -2547,10 +2547,20 @@ function themOption(select, text) {
     // Mỗi "spec" gồm: head (tiêu đề, chỉ trang đầu), thead (tiêu đề cột,
     // LẶP LẠI Ở MỌI TRANG), rows (từng dòng), footer (tổng + chữ ký).
     // =====================================================================
-    function xbSpecBang(b) {
+    function xbKhoangNgay(b) {
+  let dau = 0, cuoi = 0;
+  for (let d = 1; d <= b.soNgay; d++) {
+    const co = b.rows.some(function(r) { return r.ngayCong[d - 1] > 0; });
+    if (co) { if (!dau) dau = d; cuoi = d; }
+  }
+  if (!dau) return "";
+  return " &nbsp;|&nbsp; Từ ngày " + pad2(dau) + "/" + b.thang + "/" + b.nam + " đến ngày " + pad2(cuoi) + "/" + b.thang + "/" + b.nam;
+}
+
+function xbSpecBang(b) {
       const bd = 'border:1px solid #ccc;padding:3px;text-align:center;';
       const head = '<div style="text-align:center;font-weight:bold;font-size:15px;color:' + XB_MAU + ';">HỆ THỐNG CHẤM CÔNG - BẢNG CHẤM CÔNG THÁNG ' + escHtml(b.thang) + '/' + escHtml(b.nam) + '</div>'
-        + '<div style="text-align:center;font-weight:bold;font-size:13px;margin-top:2px;">Chương trình: ' + escHtml(b.chuongTrinh) + '</div>'
+        + '<div style="text-align:center;font-weight:bold;font-size:13px;margin-top:2px;">CHƯƠNG TRÌNH: ' + escHtml(b.chuongTrinh) + xbKhoangNgay(b) + '</div>'
         + '<div style="text-align:center;font-size:10px;color:#666;margin:3px 0 2px;">Số PG: ' + b.rows.length + '</div>'
         + '<div style="text-align:center;font-size:11px;font-weight:bold;color:' + XB_MAU + ';margin:0 0 8px;">Người yêu cầu xuất: ' + escHtml(xbNguoiXuat()) + ' &nbsp;|&nbsp; Thời gian xuất: ' + escHtml(b.gioXuat || xbGioXuat()) + '</div>';
 
@@ -2576,7 +2586,7 @@ function themOption(select, text) {
         return h + '<td style="' + bd + nen + 'font-weight:bold;color:#e67e00;">' + r.tong + '</td></tr>';
       });
 
-      const footer = '<div style="text-align:right;font-weight:bold;font-size:12px;color:#e67e00;margin-top:8px;">🏆 TỔNG CÔNG TOÀN BẢNG: ' + b.tongTatCa + ' công</div>'
+      const footer = '<div style="text-align:right;font-weight:bold;font-size:12px;color:#e67e00;margin-top:8px;">TỔNG CÔNG TOÀN BẢNG: ' + b.tongTatCa + ' công</div>'
         + '<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11px;color:#555;">'
         + '<div style="text-align:center;min-width:140px;">Người lập bảng<br><i>(Ký, ghi rõ họ tên)</i></div>'
         + '<div style="text-align:center;min-width:140px;">Người phê duyệt<br><i>(Ký, ghi rõ họ tên)</i></div></div>';
