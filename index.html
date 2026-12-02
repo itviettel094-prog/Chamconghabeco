@@ -286,6 +286,9 @@
           <button type="submit" id="btnSubmit">Gửi chấm công</button>
           <button type="button" id="btnDkPG" class="btnVien">Đăng ký</button>
         </div>
+        <div class="btnRow">
+        <button type="button" id="btnChamCongSup" class="btnVien">🧮 Chấm công SUP (nhiều cửa hàng)</button>
+      </div>
       </form>
 
       <div class="btnRow">
@@ -301,6 +304,10 @@
       <div class="btnRow">
         <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
         <button type="button" id="btnOnline" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">👀 Đang online</button>
+      </div>
+      <div class="btnRow">
+        <button type="button" id="btnDuyetSup" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">⏳ Duyệt công SUP</button>
+        <button type="button" id="btnXemBangSup" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">📊 Bảng công SUP</button>
       </div>
 
 
@@ -537,6 +544,58 @@
       <div class="btns">
         <button type="button" class="huy" id="btnLaHuy">Hủy lịch</button>
         <button type="button" id="btnLaLuu">Lưu lịch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ SUP tự chấm công nhiều cửa hàng -->
+  <div id="modalChamCongSup">
+    <div class="box" style="max-width:420px;max-height:90vh;overflow-y:auto">
+      <h3>Chấm công SUP (nhiều cửa hàng)</h3>
+      <label>Họ và tên SUP</label>
+      <select id="csSup"><option value="">-- Chọn SUP --</option></select>
+      <label>Tên chương trình</label>
+      <select id="csChuongTrinh"><option value="">-- Chọn chương trình --</option></select>
+      <label>Ngày làm việc</label>
+      <input type="date" id="csNgay">
+      <label>Tìm cửa hàng</label>
+      <input type="text" id="csTimKiem" placeholder="Gõ tên cửa hàng để tìm...">
+      <div id="csDsCuaHang" style="max-height:170px;overflow-y:auto;border:1px solid #d0e8d5;border-radius:8px;padding:4px;margin:4px 0 8px;text-align:left"></div>
+      <div id="csDaChon"></div>
+      <small style="display:block;text-align:center;margin-top:6px;color:#888">Cứ đủ 3 cửa hàng = 1 công. Không làm tròn.</small>
+      <div class="btns">
+        <button type="button" class="huy" id="btnCsHuy">Đóng</button>
+        <button type="button" id="btnCsGui">Gửi chấm công</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ admin duyệt công SUP -->
+  <div id="modalDuyetSup">
+    <div class="box">
+      <h3>Duyệt công SUP</h3>
+      <button type="button" id="btnLamMoiDuyetSup" style="margin:0 0 6px;padding:6px;background:#fff;color:#28a745;border:1.5px solid #28a745">🔄 Làm mới danh sách</button>
+      <div id="dsDuyetSup"></div>
+      <div class="btns">
+        <button type="button" class="huy" id="btnDongDuyetSup">Đóng</button>
+        <button type="button" id="btnXacNhanDuyetSup">✅ Duyệt tất cả</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ admin xem bảng công SUP -->
+  <div id="modalXemBangSup">
+    <div class="box" style="max-width:96vw;width:96vw;max-height:92vh;display:flex;flex-direction:column">
+      <h3 id="xsTieuDe">Bảng công SUP</h3>
+      <div class="row">
+        <div><label>Chọn bảng công SUP</label>
+        <select id="xsSelect"></select></div>
+      </div>
+      <div id="xsNoiDung" style="overflow:auto;font-size:13px;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;flex:1;min-height:120px"></div>
+      <div class="xbBtns">
+        <button type="button" class="huy" id="btnXsQuayLai" style="display:none">← Quay lại</button>
+        <button type="button" class="huy" id="btnXsLamMoi">🔄 Làm mới</button>
+        <button type="button" id="btnXsDong">Đóng</button>
       </div>
     </div>
   </div>
@@ -1327,6 +1386,8 @@ function themOption(select, text, soThuTu) {
 
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
       document.getElementById("btnOnline").style.display = bat ? "block" : "none";
+      document.getElementById("btnDuyetSup").style.display = bat ? "block" : "none";
+      document.getElementById("btnXemBangSup").style.display = bat ? "block" : "none";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
       const lkDMK = document.getElementById("linkDoiMkAdmin");
@@ -1340,6 +1401,8 @@ function themOption(select, text, soThuTu) {
         document.getElementById("modalChuongTrinh").classList.remove("show");
         document.getElementById("modalXemBang").classList.remove("show");
         document.getElementById("modalDoiMkOtp").classList.remove("show");
+        document.getElementById("modalDuyetSup").classList.remove("show");
+        document.getElementById("modalXemBangSup").classList.remove("show");
       }
       const daLaAdmin = !!window._dangAdminUI;
       window._dangAdminUI = bat;
@@ -3292,6 +3355,370 @@ function xbSpecBang(b) {
       document.getElementById("snGioBD").value = phanGio[0] || "";
       document.getElementById("snGioKT").value = phanGio[1] || "";
       modalSN.classList.add("show");
+    });
+
+    // =====================================================================
+    // ===== SUP TỰ CHẤM CÔNG NHIỀU CỬA HÀNG (3 cửa hàng = 1 công) =====
+    // =====================================================================
+    const modalCS = document.getElementById("modalChamCongSup");
+    let csChon = {};
+
+    function csMoDanhSachCuaHang(filter) {
+      const box = document.getElementById("csDsCuaHang");
+      const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
+      const f = chuanKhoa(filter || "");
+      const loc = ten.filter(function(t) { return !f || chuanKhoa(t).indexOf(f) !== -1; });
+      if (!loc.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;padding:8px">Không tìm thấy cửa hàng nào.</div>'; return; }
+      box.innerHTML = loc.map(function(t) {
+        const checked = csChon[t] ? "checked" : "";
+        return '<label style="display:flex;align-items:center;gap:6px;padding:4px 2px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0">'
+          + '<input type="checkbox" class="csCheck" value="' + escHtml(t) + '" ' + checked + ' style="width:16px;height:16px;flex:none"> '
+          + '<span>' + escHtml(t) + '</span></label>';
+      }).join("");
+    }
+
+    function csVeDaChon() {
+      const box = document.getElementById("csDaChon");
+      const ds = Object.keys(csChon);
+      if (!ds.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;margin:6px 0">Chưa chọn cửa hàng nào.</div>'; return; }
+      box.innerHTML = '<div style="font-weight:700;color:#28a745;font-size:12px;margin:8px 0 4px">Đã chọn (' + ds.length + ' cửa hàng &asymp; ' + (ds.length / 3).toFixed(2) + ' công):</div>'
+        + ds.map(function(t) {
+          const v = csChon[t];
+          return '<div class="tbCard" data-noi="' + escHtml(t) + '">'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">'
+            + '<b style="color:#28a745;font-size:12px;word-break:break-word">' + escHtml(t) + '</b>'
+            + '<button type="button" class="csXoa" style="width:auto;flex:none;margin:0;padding:3px 8px;font-size:.65rem;background:#dc3545">Xóa</button></div>'
+            + '<div class="row" style="margin-top:4px">'
+            + '<div><small>Từ</small><input type="time" class="csGioBD" value="' + escHtml(v.gioBatDau || "") + '"></div>'
+            + '<div><small>Đến</small><input type="time" class="csGioKT" value="' + escHtml(v.gioKetThuc || "") + '"></div></div></div>';
+        }).join("");
+    }
+
+    document.getElementById("csTimKiem").addEventListener("input", function() { csMoDanhSachCuaHang(this.value); });
+
+    document.getElementById("csDsCuaHang").addEventListener("change", function(e) {
+      if (!e.target.classList.contains("csCheck")) return;
+      const t = e.target.value;
+      if (e.target.checked) csChon[t] = { gioBatDau: "", gioKetThuc: "" };
+      else delete csChon[t];
+      csVeDaChon();
+    });
+
+    document.getElementById("csDaChon").addEventListener("click", function(e) {
+      const b = e.target.closest(".csXoa");
+      if (!b) return;
+      const noi = b.closest(".tbCard").getAttribute("data-noi");
+      delete csChon[noi];
+      csVeDaChon();
+      csMoDanhSachCuaHang(document.getElementById("csTimKiem").value);
+    });
+
+    document.getElementById("csDaChon").addEventListener("change", function(e) {
+      const card = e.target.closest(".tbCard");
+      if (!card) return;
+      const noi = card.getAttribute("data-noi");
+      if (!csChon[noi]) return;
+      if (e.target.classList.contains("csGioBD")) csChon[noi].gioBatDau = e.target.value;
+      if (e.target.classList.contains("csGioKT")) csChon[noi].gioKetThuc = e.target.value;
+    });
+
+    document.getElementById("btnChamCongSup").addEventListener("click", function() {
+      csChon = {};
+      document.getElementById("csTimKiem").value = "";
+      document.getElementById("csSup").innerHTML = '<option value="">-- Chọn SUP --</option>';
+      themDsUuTien(document.getElementById("csSup"), Object.keys(supPg), UU_TIEN_SUP);
+      document.getElementById("csChuongTrinh").innerHTML = '<option value="">-- Chọn chương trình --</option>';
+      google.script.run.withSuccessHandler(function(d) {
+        (d.chuongTrinh || []).forEach(function(ct) { themOption(document.getElementById("csChuongTrinh"), ct); });
+      }).layDuLieuForm();
+      document.getElementById("csNgay").value = document.getElementById("ngay").value || new Date().toISOString().slice(0, 10);
+      csMoDanhSachCuaHang("");
+      csVeDaChon();
+      modalCS.classList.add("show");
+    });
+    document.getElementById("btnCsHuy").addEventListener("click", function() { modalCS.classList.remove("show"); });
+
+    document.getElementById("btnCsGui").addEventListener("click", function() {
+      const sup = document.getElementById("csSup").value;
+      const chuongTrinh = document.getElementById("csChuongTrinh").value;
+      const ngay = document.getElementById("csNgay").value;
+      if (!sup) { showToast("Vui lòng chọn SUP.", true); return; }
+      if (!chuongTrinh) { showToast("Vui lòng chọn chương trình.", true); return; }
+      if (!ngay) { showToast("Vui lòng chọn ngày.", true); return; }
+      const cards = document.querySelectorAll("#csDaChon .tbCard");
+      if (!cards.length) { showToast("Vui lòng chọn ít nhất 1 cửa hàng.", true); return; }
+      const danhSach = [];
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        const noi = c.getAttribute("data-noi");
+        const gbd = c.querySelector(".csGioBD").value;
+        const gkt = c.querySelector(".csGioKT").value;
+        if (!gbd || !gkt) { showToast("Vui lòng nhập đủ giờ cho: " + noi, true); return; }
+        if (gkt <= gbd) { showToast("Giờ kết thúc phải sau giờ bắt đầu: " + noi, true); return; }
+        danhSach.push({ noiLamViec: noi, gioBatDau: gbd, gioKetThuc: gkt });
+      }
+      const btn = this;
+      btn.disabled = true;
+      showProcessingOverlay("Đang kiểm tra kết nối mạng...");
+      checkPingOnce(function(isOnline) {
+        if (!isOnline) {
+          hideProcessingOverlay(); btn.disabled = false;
+          showToast("📡🚫 Không có kết nối Internet! Vui lòng kiểm tra lại.", true);
+          return;
+        }
+        updateProcessingOverlayMsg("Đang gửi chấm công SUP (" + danhSach.length + " cửa hàng)...");
+        google.script.run
+          .withSuccessHandler(function(res) {
+            hideProcessingOverlay(); btn.disabled = false;
+            if (res.ok) {
+              modalCS.classList.remove("show");
+              showToast("✅ " + res.message);
+              showPill("🧮", "Đã gửi chấm công SUP: <b>" + escHtml(sup) + "</b>", "pill-blue", 3000);
+            } else { showToast(res.message, true); }
+          })
+          .withFailureHandler(function(err) {
+            hideProcessingOverlay(); btn.disabled = false;
+            showToast("Lỗi: " + err.message, true);
+          })
+          .guiDangKySup({ requestId: taoRequestId(), sup: sup, chuongTrinh: chuongTrinh, ngay: ngay, danhSach: danhSach });
+      });
+    });
+
+    // =====================================================================
+    // ===== ADMIN: DUYỆT CÔNG SUP =====
+    // =====================================================================
+    const modalDuyetSup = document.getElementById("modalDuyetSup");
+    const dsDuyetSup = document.getElementById("dsDuyetSup");
+
+    function taiDanhSachDuyetSup() {
+      dsDuyetSup.textContent = "Đang tải...";
+      google.script.run
+        .withSuccessHandler(function(res) {
+          dsDuyetSup.textContent = "";
+          if (!res.ok) { showToast(res.message, true); return; }
+          document.getElementById("btnXacNhanDuyetSup").style.display = res.ds.length ? "block" : "none";
+          if (!res.ds.length) { dsDuyetSup.textContent = "Không có yêu cầu nào chờ duyệt."; return; }
+          res.ds.forEach(function(d) {
+            const c = document.createElement("div");
+            c.className = "tbCard the";
+            c.setAttribute("data-row", d.row);
+            c.setAttribute("data-sup", d.sup);
+            c.innerHTML =
+              '<div style="font-weight:700;color:#28a745">👤 SUP: ' + escHtml(d.sup) + '</div>'
+              + '<div>🏷️ ' + escHtml(d.chuongTrinh) + '</div>'
+              + '<div>📅 ' + escHtml(d.ngay) + '</div>'
+              + '<div>📍 ' + escHtml(d.noiLamViec) + '</div>'
+              + '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><small>Giờ:</small>'
+              + '<input type="time" class="gioBD" style="padding:4px" value="' + escHtml(d.gioBatDau) + '">'
+              + '<small>-</small><input type="time" class="gioKT" style="padding:4px" value="' + escHtml(d.gioKetThuc) + '"></div>'
+              + '<div class="btns"><button type="button" class="btnDuyetMotSup" style="margin-top:8px;padding:6px">DUYỆT</button>'
+              + '<button type="button" class="btnHuyMotSup" style="margin-top:8px;padding:6px;background:#dc3545">HỦY</button></div>';
+            dsDuyetSup.appendChild(c);
+          });
+        })
+        .withFailureHandler(function(err) { dsDuyetSup.textContent = ""; showToast("Lỗi: " + err.message, true); })
+        .layDanhSachChoDuyetSup(adminToken);
+    }
+
+    function layMucTuTheSup(card) {
+      return { row: Number(card.getAttribute("data-row")),
+               gioBatDau: card.querySelector(".gioBD").value, gioKetThuc: card.querySelector(".gioKT").value };
+    }
+
+    function guiDuyetSup(rows, nhan) {
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].gioBatDau && rows[i].gioKetThuc && rows[i].gioKetThuc <= rows[i].gioBatDau) {
+          showToast("Giờ kết thúc phải sau giờ bắt đầu.", true); return;
+        }
+      }
+      dsDuyetSup.style.pointerEvents = "none"; dsDuyetSup.style.opacity = ".5";
+      showProcessingOverlay(rows.length === 1 ? "Đang duyệt: " + nhan + "..." : "Đang gửi duyệt " + rows.length + " mục...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          taiDanhSachDuyetSup();
+          if (res.ok) {
+            showToast("✅ " + (rows.length === 1 ? "Đã duyệt: " + nhan : res.message));
+            showPill("✅", rows.length === 1 ? "Đã duyệt: <b>" + escHtml(nhan) + "</b>" : "Đã duyệt " + rows.length + " mục", "", 3000);
+          } else { showToast(res.message, true); }
+        })
+        .withFailureHandler(function() {
+          hideProcessingOverlay(); taiDanhSachDuyetSup();
+          showToast("Mất kết nối khi duyệt. Đã tải lại danh sách thật, vui lòng kiểm tra lại!", true);
+        })
+        .duyetTheoTokenSup(adminToken, rows, taoRequestId());
+    }
+
+    document.getElementById("btnDuyetSup").addEventListener("click", function() {
+      modalDuyetSup.classList.add("show");
+      taiDanhSachDuyetSup();
+    });
+    document.getElementById("btnDongDuyetSup").addEventListener("click", function() { modalDuyetSup.classList.remove("show"); });
+    document.getElementById("btnLamMoiDuyetSup").addEventListener("click", function() {
+      taiDanhSachDuyetSup();
+      showPill("🔄", "Đã làm mới danh sách!", "", 2000);
+    });
+
+    dsDuyetSup.addEventListener("click", function(e) {
+      const card = e.target.closest(".the");
+      if (!card) return;
+      const sup = card.getAttribute("data-sup") || "";
+      if (e.target.classList.contains("btnDuyetMotSup")) {
+        hoiXacNhan("Duyệt công SUP", "Duyệt cho<br><b>" + escHtml(sup) + "</b>", "Duyệt", "#28a745", function() {
+          guiDuyetSup([layMucTuTheSup(card)], sup);
+        });
+      } else if (e.target.classList.contains("btnHuyMotSup")) {
+        hoiXacNhan("Hủy yêu cầu", "Hủy đăng ký của<br><b>" + escHtml(sup) + "</b>?", "Từ chối", "#dc3545", function() {
+          dsDuyetSup.style.opacity = ".5"; dsDuyetSup.style.pointerEvents = "none";
+          showProcessingOverlay("Đang hủy: " + sup + "...");
+          google.script.run
+            .withSuccessHandler(function(res) {
+              hideProcessingOverlay(); taiDanhSachDuyetSup();
+              showToast(res.ok ? "🗑️ Đã hủy yêu cầu của " + sup + "!" : res.message, !res.ok);
+            })
+            .withFailureHandler(function(err) {
+              hideProcessingOverlay(); dsDuyetSup.style.opacity = "1"; dsDuyetSup.style.pointerEvents = "auto";
+              showToast("Lỗi: " + err.message, true);
+            })
+            .huyTheoTokenSup(adminToken, card.getAttribute("data-row"));
+        });
+      }
+    });
+
+    document.getElementById("btnXacNhanDuyetSup").addEventListener("click", function() {
+      const cards = dsDuyetSup.querySelectorAll(".the");
+      if (!cards.length) { showToast("Không có yêu cầu nào để duyệt.", true); return; }
+      hoiXacNhan("Duyệt tất cả công SUP", "Bạn có <b style='color:#28a745'>" + cards.length + "</b> yêu cầu.", "Duyệt", "#28a745", function() {
+        guiDuyetSup(Array.prototype.map.call(cards, layMucTuTheSup), "");
+      });
+    });
+
+    // =====================================================================
+    // ===== ADMIN: XEM BẢNG CÔNG SUP =====
+    // =====================================================================
+    const modalXS = document.getElementById("modalXemBangSup");
+    const xsSelect = document.getElementById("xsSelect");
+    const xsNoiDung = document.getElementById("xsNoiDung");
+    const btnXsQuayLai = document.getElementById("btnXsQuayLai");
+    let xsBang = null, xsCheDo = "ds";
+
+    function xsVeCheDo(cheDo) {
+      xsCheDo = cheDo;
+      btnXsQuayLai.style.display = cheDo === "ct" ? "block" : "none";
+      document.getElementById("xsTieuDe").textContent = cheDo === "ct" ? "Chi tiết công SUP" : "Bảng công SUP";
+    }
+
+    function xsTaiDanhSachBang() {
+      xsVeCheDo("ds");
+      xsNoiDung.textContent = "Đang tải...";
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.ok) { xsNoiDung.textContent = ""; showToast(res.message, true); return; }
+          xsSelect.innerHTML = "";
+          if (!res.ds.length) { xsBang = null; xsNoiDung.textContent = "Chưa có bảng công SUP nào (cần duyệt ít nhất 1 yêu cầu)."; return; }
+          res.ds.forEach(function(b) {
+            const opt = document.createElement("option");
+            opt.value = b.ten;
+            opt.textContent = b.chuongTrinh + " - Tháng " + b.thang + "/" + b.nam;
+            xsSelect.appendChild(opt);
+          });
+          xsTaiBang(xsSelect.value);
+        })
+        .withFailureHandler(function(err) { xsNoiDung.textContent = ""; showToast("Lỗi: " + err.message, true); })
+        .adminLayDanhSachBangCongSup(adminToken);
+    }
+
+    function xsTaiBang(ten) {
+      xsVeCheDo("ds");
+      xsNoiDung.textContent = "Đang tải...";
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.ok) { xsNoiDung.textContent = ""; showToast(res.message, true); return; }
+          xsBang = res;
+          xsVeDanhSach();
+        })
+        .withFailureHandler(function(err) { xsNoiDung.textContent = ""; showToast("Lỗi: " + err.message, true); })
+        .adminLayBangCongSup(adminToken, ten);
+    }
+
+    function xsVeDanhSach() {
+      xsVeCheDo("ds");
+      const b = xsBang;
+      if (!b || !b.rows.length) { xsNoiDung.textContent = "Bảng này chưa có SUP nào được chấm công."; return; }
+      let html = '<div class="xbSum">' + b.rows.length + ' SUP · Tổng ' + b.tongTatCa.toFixed(2) + ' công · '
+        + escHtml(b.chuongTrinh) + ' · Tháng ' + escHtml(b.thang) + '/' + escHtml(b.nam) + '</div>';
+      html += '<div style="text-align:center;font-size:11px;color:#6b7280;margin-bottom:6px;">👆 Bấm vào <b>tên SUP</b> để xem chi tiết từng cửa hàng theo ngày</div>';
+      html += '<table class="xbTable"><thead><tr><th>STT</th><th>Tên SUP</th>';
+      for (let d = 1; d <= b.soNgay; d++) {
+        const thu = new Date(Number(b.nam), Number(b.thang) - 1, d).getDay();
+        html += '<th class="' + (d === b.homNay ? 'hn ' : '') + (thu === 0 ? 'cn' : '') + '">' + d
+          + '<br><span style="font-size:9px;font-weight:400">' + TEN_THU_SUP(thu) + '</span></th>';
+      }
+      html += '<th>Tổng công</th></tr></thead><tbody>';
+      b.rows.forEach(function(r, i) {
+        html += '<tr><td>' + (i + 1) + '</td>'
+          + '<td class="xbName xsSup" data-i="' + i + '" title="Bấm để xem chi tiết">' + escHtml(r.sup) + '</td>';
+        for (let d = 1; d <= b.soNgay; d++) {
+          const soCh = r.ngaySoCuaHang[d - 1];
+          const congNgay = soCh > 0 ? (soCh / 3) : 0;
+          html += '<td class="' + (soCh ? 'co ' : '') + (d === b.homNay ? 'hn' : '') + '">'
+            + (soCh ? soCh + '<br><span style="font-size:9px;font-weight:400;color:#e67e00">' + congNgay.toFixed(2) + '</span>' : '') + '</td>';
+        }
+        html += '<td class="tongc">' + r.tong.toFixed(2) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      xsNoiDung.innerHTML = html;
+    }
+    function TEN_THU_SUP(thu) { return TEN_THU[thu]; }
+
+    function xsVeChiTiet(d) {
+      xsVeCheDo("ct");
+      let html = '<div class="xbHead"><div class="n">' + escHtml(d.sup) + '</div>'
+        + '<div class="s">' + escHtml(d.chuongTrinh) + '  |  Tháng ' + escHtml(d.thang) + '/' + escHtml(d.nam) + '</div></div>';
+      html += '<div class="xbInfo"><div class="r"><span>Tổng số cửa hàng</span><span>' + d.tongCuaHang + ' cửa hàng</span></div>'
+        + '<div class="r"><span>Tổng công (÷3, không làm tròn)</span><span style="color:#e67e00;font-weight:900;">' + d.tong.toFixed(2) + ' công</span></div></div>';
+      html += '<div class="xbSecTitle">🗓️ CHI TIẾT TỪNG NGÀY</div>';
+      if (!d.ngay.length) {
+        html += '<div style="text-align:center;color:#6b7280">Chưa có ngày nào.</div>';
+      } else {
+        html += d.ngay.map(function(n) {
+          const congNgay = n.cuaHang.length / 3;
+          return '<div class="xbDong"><b>📆 ' + escHtml(n.ngay) + ' (' + escHtml(n.thu) + ')</b>'
+            + ' <span style="float:right;color:#28a745;font-weight:700">' + n.cuaHang.length + ' cửa hàng · ' + congNgay.toFixed(2) + ' công</span>'
+            + '<div style="margin-top:6px">' + n.cuaHang.map(function(c) {
+              return '<div class="tbSub">📍 ' + escHtml(c.noi) + ' · ⏰ ' + escHtml(c.gio) + '</div>';
+            }).join('') + '</div></div>';
+        }).join("");
+      }
+      xsNoiDung.innerHTML = html;
+    }
+
+    xsNoiDung.addEventListener("click", function(e) {
+      const cell = e.target.closest(".xsSup");
+      if (!cell || !xsBang) return;
+      const r = xsBang.rows[Number(cell.getAttribute("data-i"))];
+      if (!r) return;
+      showProcessingOverlay("Đang tải chi tiết: " + r.sup + "...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          hideProcessingOverlay();
+          if (!res.ok) { showToast(res.message, true); return; }
+          xsVeChiTiet(res);
+        })
+        .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
+        .adminLayChiTietCongSup(adminToken, xsBang.ten, r.sup);
+    });
+
+    document.getElementById("btnXemBangSup").addEventListener("click", function() {
+      modalXS.classList.add("show");
+      xsTaiDanhSachBang();
+    });
+    document.getElementById("btnXsDong").addEventListener("click", function() { modalXS.classList.remove("show"); });
+    xsSelect.addEventListener("change", function() { xsTaiBang(this.value); });
+    btnXsQuayLai.addEventListener("click", function() { xsVeDanhSach(); });
+    document.getElementById("btnXsLamMoi").addEventListener("click", function() {
+      xsTaiDanhSachBang();
+      showPill("🔄", "Đã làm mới bảng công SUP", "", 2000);
     });
 
     document.getElementById("btnLuuSN").addEventListener("click", function() {
