@@ -627,7 +627,13 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbym4HzjL-fq9xyjHJ2UTWFuoOohwDuuB6PPYolGMaDWKaXMhX97cjk0zEI52M_fHKeTBQ/exec";
+    window.addEventListener("error", function(e) {
+  try { showToast("Lỗi JS: " + e.message + " (dòng " + e.lineno + ")", true, 9000); } catch (x) { alert("Lỗi JS: " + e.message + " (dòng " + e.lineno + ")"); }
+});
+window.addEventListener("unhandledrejection", function(e) {
+  try { showToast("Lỗi: " + (e.reason && e.reason.message || e.reason), true, 9000); } catch (x) {}
+});
+const API_URL = "https://script.google.com/macros/s/AKfycbym4HzjL-fq9xyjHJ2UTWFuoOohwDuuB6PPYolGMaDWKaXMhX97cjk0zEI52M_fHKeTBQ/exec";
     (function () {
       function runner(okFn, failFn) {
         return new Proxy({}, {
@@ -647,7 +653,7 @@
                   var coTruoc = !!window.CC_UT;
                   window.CC_UT = "";
                   try { localStorage.removeItem("cc_ut"); } catch (e2) {}
-                  try { hideProcessingOverlay(); } catch (e3) {}
+                  try { if (window.hideProcessingOverlay) window.hideProcessingOverlay(); } catch (e3) {}
                   if (window.hienManHinhDangNhap) window.hienManHinhDangNhap(coTruoc);
                   return;
                 }
@@ -867,6 +873,8 @@ let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNga
         + '<div id="overlay-net-bar-track"><div id="overlay-net-bar"></div></div></div></div></div>';
       document.body.appendChild(ov);
       startNetMonitor();
+      clearTimeout(window._poTimer);
+      window._poTimer = setTimeout(function() { hideProcessingOverlay(); }, 60000);
     }
     function updateProcessingOverlayMsg(msg) {
       var el = document.getElementById("overlay-msg-text");
@@ -1720,7 +1728,7 @@ function themOption(select, text) {
       if (gsiDaKhoiTao) return;
       const dat = function() { if (gsiDaKhoiTao) return;
         if (!(window.google && google.accounts && google.accounts.id)) {
-          loginMsg.textContent = "Không tải được Google. Kiểm tra mạng rồi tải lại trang."; return;
+          loginMsg.textContent = "Không tải được Google. Hãy mở link bằng Chrome/Safari (không mở trong Zalo/Facebook) rồi tải lại."; return;
         }
         google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: xuLyGoogle, auto_select: false, ux_mode: "popup" });
         google.accounts.id.renderButton(document.getElementById("gsiBtn"), { theme: "outline", size: "large", text: "signin_with", shape: "pill", width: 260, locale: "vi" });
@@ -1762,6 +1770,7 @@ function themOption(select, text) {
     (function() {
       if (!window.CC_UT) { hienManHinhDangNhap(false); return; }
       loginOverlay.classList.add("an");
+      loginOverlay.style.display = "none";
       let em = "";
       try { em = localStorage.getItem("cc_email") || ""; } catch (e) {}
       if (em) {
