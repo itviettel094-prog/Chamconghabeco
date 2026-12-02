@@ -1810,7 +1810,7 @@ function themOption(select, text) {
     // =====================================================================
     // ===== NHỊP TIM (để admin biết ai đang online) =====
     // =====================================================================
-    let nhipTimTimer = null;
+    var nhipTimTimer;
     function guiNhipTim() {
       if (!window.CC_UT) return;
       google.script.run.withSuccessHandler(function() {}).withFailureHandler(function() {}).ghiNhipTim();
