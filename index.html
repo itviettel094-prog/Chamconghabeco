@@ -2816,7 +2816,15 @@ function themOption(select, text) {
       aoa.push([]);
       aoa.push(["", "", "TỔNG CÔNG TOÀN BẢNG", "", "", b.tongTatCa]);
       dongTieuDe.push(aoa.length - 1);
-      return { aoa: aoa, dongXanh: dongTieuDe };
+      const wB = [5, 24, 20];
+      const cn = [];
+      for (let d = 1; d <= b.soNgay; d++) {
+        wB.push(4.5);
+        if (new Date(Number(b.nam), Number(b.thang) - 1, d).getDay() === 0) cn.push(2 + d);
+      }
+      wB.push(8);
+      return { aoa: aoa, dongXanh: dongTieuDe,
+        meta: { nCols: wB.length, hdr: 4, d0: 5, d1: 4 + b.rows.length, w: wB, merge: [0, 1, 2], left: [1, 2], sun: cn } };
     }
 
     function xbAoaPhieu(d) {
@@ -2837,7 +2845,51 @@ function themOption(select, text) {
       aoa.push([]);
       aoa.push(["", "", "", "", "Tổng số công trong tháng", d.tong]);
       dongTieuDe.push(aoa.length - 1);
-      return { aoa: aoa, dongXanh: dongTieuDe };
+      return { aoa: aoa, dongXanh: dongTieuDe,
+        meta: { nCols: 6, hdr: 5, d0: 6, d1: 5 + Math.max(1, d.ngay.length), w: [5, 12, 6, 36, 15, 8], merge: [0, 3], left: [3], sun: [] } };
+    }
+
+    function xbStyleSheet(ws, data) {
+      const m = data.meta;
+      if (!m) return;
+      const aoa = data.aoa, n = m.nCols, last = aoa.length - 1;
+      const thin = { style: "thin", color: { rgb: "FFCCCCCC" } };
+      const bd = { top: thin, bottom: thin, left: thin, right: thin };
+      const fill = function(rgb) { return { patternType: "solid", fgColor: { rgb: rgb } }; };
+      const put = function(r, c, s) {
+        const a = XLSX.utils.encode_cell({ r: r, c: c });
+        if (!ws[a]) ws[a] = { t: "s", v: "" };
+        ws[a].s = s;
+      };
+      ws["!cols"] = m.w.map(function(x) { return { wch: x }; });
+      ws["!merges"] = m.merge.map(function(r) { return { s: { r: r, c: 0 }, e: { r: r, c: n - 1 } }; });
+      const rowsH = [];
+      m.merge.forEach(function(r, i) {
+        put(r, 0, { font: { bold: true, sz: i === 0 ? 14 : 10, color: { rgb: "FF1E7E34" } }, alignment: { horizontal: "center", vertical: "center" } });
+      });
+      rowsH[0] = { hpt: 24 };
+      for (let c = 0; c < n; c++) {
+        const sun = m.sun.indexOf(c) !== -1;
+        put(m.hdr, c, { font: { bold: true, color: { rgb: "FFFFFFFF" } }, fill: fill(sun ? "FFC55A11" : "FF28A745"),
+          alignment: { horizontal: "center", vertical: "center", wrapText: true }, border: bd });
+      }
+      rowsH[m.hdr] = { hpt: 24 };
+      for (let r = m.d0; r <= m.d1; r++) {
+        const alt = (r - m.d0) % 2 === 1;
+        for (let c = 0; c < n; c++) {
+          const left = m.left.indexOf(c) !== -1;
+          const s = { border: bd, alignment: { horizontal: left ? "left" : "center", vertical: "center" } };
+          if (alt) s.fill = fill("FFF2F8F3");
+          if (c === 1 && n > 6) s.font = { bold: true, color: { rgb: alt ? "FF6F42C1" : "FF1E7E34" } };
+          else if (c === n - 1) s.font = { bold: true, color: { rgb: "FFE67E00" } };
+          else s.font = { color: { rgb: "FF222222" } };
+          put(r, c, s);
+        }
+      }
+      for (let c = 0; c < n; c++) {
+        put(last, c, { font: { bold: true, color: { rgb: "FFE67E00" } }, alignment: { horizontal: c === n - 1 ? "center" : "right" }, border: bd });
+      }
+      ws["!rows"] = rowsH;
     }
 
     function xbTaiExcel(data, sheetName, fileName, btn) {
@@ -2859,6 +2911,7 @@ function themOption(select, text) {
           });
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+          xbStyleSheet(ws, data);
           XLSX.writeFile(wb, fileName);
           hideProcessingOverlay(); if (btn) btn.disabled = false;
           showToast("✅ Đã tải Excel: " + fileName);
