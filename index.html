@@ -189,6 +189,11 @@
     .xbSecTitle { max-width:420px; margin:8px auto 4px; font-size:.68rem; font-weight:800; color:#28a745; text-transform:uppercase; background:#e8f5e9; border-radius:6px; padding:3px 8px; text-align:left; }
 
     @media (max-width:480px){ #xbChon.row{ flex-direction:column; gap:0; } }
+    #modalDuyetSup, #modalXemBangSup { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:59; }
+    #modalDuyetSup.show, #modalXemBangSup.show { display:flex; }
+    #modalDuyetSup .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
+    #dsDuyetSup { overflow-y:auto; margin:8px 0; border-top:1px solid var(--border); font-size:13px; }
+    #csDsCuaHang { max-height:170px; overflow-y:auto; border:1px solid #d0e8d5; border-radius:8px; padding:4px; margin:4px 0; text-align:left; }
 #modalChoDuyet { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:57; }
 #modalChoDuyet.show { display:flex; }
 #modalChoDuyet .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
@@ -267,11 +272,20 @@
           </div>
         </div>
 
+        <div id="noiDonWrap">
         <label>Nơi làm việc</label>
         <select id="noiLamViec" required><option value="">-- Chọn cửa hàng --</option></select>
 
         <label>Địa chỉ</label>
         <input type="text" id="diaChi" readonly placeholder="Tự động hiện khi chọn cửa hàng">
+        </div>
+
+        <div id="supMulti" style="display:none">
+          <label>Nơi làm việc (tích chọn nhiều cửa hàng)</label>
+          <input type="text" id="csTimKiem" placeholder="Gõ tên cửa hàng để tìm..." autocomplete="off">
+          <div id="csDsCuaHang"></div>
+          <small id="csDem" style="color:#28a745;font-weight:700">Chưa chọn cửa hàng nào</small>
+        </div>
 
         <label>Ghi chú (không bắt buộc)</label>
         <input type="text" id="ghiChu" maxlength="300" autocomplete="off" placeholder="Nhập ghi chú nếu có">
@@ -286,9 +300,7 @@
           <button type="submit" id="btnSubmit">Gửi chấm công</button>
           <button type="button" id="btnDkPG" class="btnVien">Đăng ký</button>
         </div>
-        <div class="btnRow">
-        <button type="button" id="btnChamCongSup" class="btnVien">🧮 Chấm công SUP (nhiều cửa hàng)</button>
-      </div>
+
       </form>
 
       <div class="btnRow">
@@ -544,28 +556,6 @@
       <div class="btns">
         <button type="button" class="huy" id="btnLaHuy">Hủy lịch</button>
         <button type="button" id="btnLaLuu">Lưu lịch</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cửa sổ SUP tự chấm công nhiều cửa hàng -->
-  <div id="modalChamCongSup">
-    <div class="box" style="max-width:420px;max-height:90vh;overflow-y:auto">
-      <h3>Chấm công SUP (nhiều cửa hàng)</h3>
-      <label>Họ và tên SUP</label>
-      <select id="csSup"><option value="">-- Chọn SUP --</option></select>
-      <label>Tên chương trình</label>
-      <select id="csChuongTrinh"><option value="">-- Chọn chương trình --</option></select>
-      <label>Ngày làm việc</label>
-      <input type="date" id="csNgay">
-      <label>Tìm cửa hàng</label>
-      <input type="text" id="csTimKiem" placeholder="Gõ tên cửa hàng để tìm...">
-      <div id="csDsCuaHang" style="max-height:170px;overflow-y:auto;border:1px solid #d0e8d5;border-radius:8px;padding:4px;margin:4px 0 8px;text-align:left"></div>
-      <div id="csDaChon"></div>
-      <small style="display:block;text-align:center;margin-top:6px;color:#888">Cứ đủ 3 cửa hàng = 1 công. Không làm tròn.</small>
-      <div class="btns">
-        <button type="button" class="huy" id="btnCsHuy">Đóng</button>
-        <button type="button" id="btnCsGui">Gửi chấm công</button>
       </div>
     </div>
   </div>
@@ -1142,21 +1132,121 @@ function themOption(select, text, soThuTu) {
       document.getElementById("verStrip").innerHTML = "Phiên bản: <b>" + v.version + "</b> - Cập nhật lúc (" + v.dateStr + ")";
     }).layThongTinPhienBan();
 
+    window.cheDoSup = false;
+    let csChon = {};
+
+    function csMoDanhSachCuaHang(filter) {
+      const box = document.getElementById("csDsCuaHang");
+      const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
+      const f = chuanKhoa(filter || "");
+      const loc = ten.filter(function(t) { return !f || chuanKhoa(t).indexOf(f) !== -1; });
+      if (!loc.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;padding:8px">Không tìm thấy cửa hàng nào.</div>'; return; }
+      box.innerHTML = loc.map(function(t) {
+        return '<label style="display:flex;align-items:center;gap:6px;padding:4px 2px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0;text-align:left;text-transform:none;font-weight:400">'
+          + '<input type="checkbox" class="csCheck" value="' + escHtml(t) + '" ' + (csChon[t] ? "checked" : "") + ' style="width:16px;height:16px;flex:none;padding:0"> '
+          + '<span>' + escHtml(t) + '</span></label>';
+      }).join("");
+    }
+    function csCapNhatDem() {
+      const n = Object.keys(csChon).length;
+      document.getElementById("csDem").textContent = n
+        ? "Đã chọn " + n + " cửa hàng ≈ " + (n / 3).toFixed(2) + " công (đủ 3 cửa hàng = 1 công)"
+        : "Chưa chọn cửa hàng nào";
+    }
+    document.getElementById("csTimKiem").addEventListener("input", function() { csMoDanhSachCuaHang(this.value); });
+    document.getElementById("csDsCuaHang").addEventListener("change", function(e) {
+      if (!e.target.classList.contains("csCheck")) return;
+      if (e.target.checked) csChon[e.target.value] = true; else delete csChon[e.target.value];
+      csCapNhatDem();
+    });
+
+    function datCheDoSup(bat) {
+      window.cheDoSup = bat;
+      document.getElementById("noiDonWrap").style.display = bat ? "none" : "";
+      document.getElementById("supMulti").style.display = bat ? "block" : "none";
+      document.getElementById("noiLamViec").required = !bat;
+      if (bat) {
+        csChon = {};
+        document.getElementById("csTimKiem").value = "";
+        csMoDanhSachCuaHang("");
+        csCapNhatDem();
+        document.getElementById("gioBatDau").disabled = false;
+        document.getElementById("gioKetThuc").disabled = false;
+        document.getElementById("gioBatDau").value = "";
+        document.getElementById("gioKetThuc").value = "";
+        document.getElementById("btnSubmit").textContent = "Gửi chấm công SUP";
+      } else {
+        apDungKhoaGio();
+        document.getElementById("btnSubmit").textContent = "Gửi chấm công";
+      }
+    }
+
     document.getElementById("sup").addEventListener("change", function() {
       const pgSelect = document.getElementById("pg");
+      datCheDoSup(false);
       if (!this.value) {
         pgSelect.innerHTML = '<option value="">-- Chọn SUP trước --</option>';
         return;
       }
       pgSelect.innerHTML = '<option value="">-- Chọn PG --</option>';
+      const oSup = document.createElement("option");
+      oSup.value = "__SUP__";
+      oSup.textContent = "Sup - " + this.value;
+      pgSelect.appendChild(oSup);
       (supPg[this.value] || []).forEach(pg => themOption(pgSelect, pg));
     });
+
+    function guiFormSup() {
+      const sup = document.getElementById("sup").value;
+      const chuongTrinh = document.getElementById("chuongTrinh").value;
+      const ngay = document.getElementById("ngay").value;
+      const gbd = document.getElementById("gioBatDau").value;
+      const gkt = document.getElementById("gioKetThuc").value;
+      const ds = Object.keys(csChon);
+      if (!chuongTrinh) { showToast("Vui lòng chọn chương trình.", true); return; }
+      if (!ds.length) { showToast("Vui lòng tích chọn ít nhất 1 cửa hàng.", true); return; }
+      if (!gbd || !gkt) { showToast("Vui lòng nhập giờ làm việc.", true); return; }
+      if (gkt <= gbd) { showToast("Giờ kết thúc phải sau giờ bắt đầu.", true); return; }
+      const danhSach = ds.map(function(noi) { return { noiLamViec: noi, gioBatDau: gbd, gioKetThuc: gkt }; });
+
+      const btn = document.getElementById("btnSubmit");
+      dangGui = true; btn.disabled = true;
+      function moLai() { dangGui = false; btn.disabled = false; }
+      showProcessingOverlay("Đang kiểm tra kết nối mạng...");
+      checkPingOnce(function(isOnline) {
+        if (!isOnline) {
+          hideProcessingOverlay(); moLai();
+          showToast("📡🚫 Không có kết nối Internet! Vui lòng kiểm tra lại.", true);
+          return;
+        }
+        updateProcessingOverlayMsg("Đang gửi chấm công SUP (" + danhSach.length + " cửa hàng)...");
+        google.script.run
+          .withSuccessHandler(function(res) {
+            hideProcessingOverlay(); moLai();
+            if (res.ok) {
+              document.getElementById("form").reset();
+              document.getElementById("ngay").value = ngay;
+              document.getElementById("pg").innerHTML = '<option value="">-- Chọn SUP trước --</option>';
+              datCheDoSup(false);
+              showToast("✅ " + res.message);
+              showPill("🧮", "Đã gửi chấm công SUP: <b>" + escHtml(sup) + "</b>", "pill-blue", 3000);
+            } else { showToast(res.message, true); }
+          })
+          .withFailureHandler(function(err) {
+            hideProcessingOverlay(); moLai();
+            showToast("Lỗi: " + err.message, true);
+          })
+          .guiDangKySup({ requestId: taoRequestId(), sup: sup, chuongTrinh: chuongTrinh, ngay: ngay, danhSach: danhSach });
+      });
+    }
 
     document.getElementById("noiLamViec").addEventListener("change", function() {
       document.getElementById("diaChi").value = cuaHang[this.value] || "";
     });
 
     document.getElementById("pg").addEventListener("change", function() {
+      if (this.value === "__SUP__") { datCheDoSup(true); return; }
+      if (window.cheDoSup) datCheDoSup(false);
       const gio = gioMacDinhPG[this.value];
       if (gio) {
         document.getElementById("gioBatDau").value = gio.gioBatDau || "";
@@ -1258,6 +1348,7 @@ function themOption(select, text, soThuTu) {
     document.getElementById("form").addEventListener("submit", function(e) {
       e.preventDefault();
       if (dangGui) return;
+      if (window.cheDoSup) { guiFormSup(); return; }
       dangGui = true;
 
       const btn = document.getElementById("btnSubmit");
@@ -3357,132 +3448,12 @@ function xbSpecBang(b) {
       modalSN.classList.add("show");
     });
 
-    // =====================================================================
-    // ===== SUP TỰ CHẤM CÔNG NHIỀU CỬA HÀNG (3 cửa hàng = 1 công) =====
-    // =====================================================================
-    const modalCS = document.getElementById("modalChamCongSup");
-    let csChon = {};
+    
 
-    function csMoDanhSachCuaHang(filter) {
-      const box = document.getElementById("csDsCuaHang");
-      const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
-      const f = chuanKhoa(filter || "");
-      const loc = ten.filter(function(t) { return !f || chuanKhoa(t).indexOf(f) !== -1; });
-      if (!loc.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;padding:8px">Không tìm thấy cửa hàng nào.</div>'; return; }
-      box.innerHTML = loc.map(function(t) {
-        const checked = csChon[t] ? "checked" : "";
-        return '<label style="display:flex;align-items:center;gap:6px;padding:4px 2px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0">'
-          + '<input type="checkbox" class="csCheck" value="' + escHtml(t) + '" ' + checked + ' style="width:16px;height:16px;flex:none"> '
-          + '<span>' + escHtml(t) + '</span></label>';
-      }).join("");
-    }
 
-    function csVeDaChon() {
-      const box = document.getElementById("csDaChon");
-      const ds = Object.keys(csChon);
-      if (!ds.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;margin:6px 0">Chưa chọn cửa hàng nào.</div>'; return; }
-      box.innerHTML = '<div style="font-weight:700;color:#28a745;font-size:12px;margin:8px 0 4px">Đã chọn (' + ds.length + ' cửa hàng &asymp; ' + (ds.length / 3).toFixed(2) + ' công):</div>'
-        + ds.map(function(t) {
-          const v = csChon[t];
-          return '<div class="tbCard" data-noi="' + escHtml(t) + '">'
-            + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">'
-            + '<b style="color:#28a745;font-size:12px;word-break:break-word">' + escHtml(t) + '</b>'
-            + '<button type="button" class="csXoa" style="width:auto;flex:none;margin:0;padding:3px 8px;font-size:.65rem;background:#dc3545">Xóa</button></div>'
-            + '<div class="row" style="margin-top:4px">'
-            + '<div><small>Từ</small><input type="time" class="csGioBD" value="' + escHtml(v.gioBatDau || "") + '"></div>'
-            + '<div><small>Đến</small><input type="time" class="csGioKT" value="' + escHtml(v.gioKetThuc || "") + '"></div></div></div>';
-        }).join("");
-    }
+    
 
-    document.getElementById("csTimKiem").addEventListener("input", function() { csMoDanhSachCuaHang(this.value); });
 
-    document.getElementById("csDsCuaHang").addEventListener("change", function(e) {
-      if (!e.target.classList.contains("csCheck")) return;
-      const t = e.target.value;
-      if (e.target.checked) csChon[t] = { gioBatDau: "", gioKetThuc: "" };
-      else delete csChon[t];
-      csVeDaChon();
-    });
-
-    document.getElementById("csDaChon").addEventListener("click", function(e) {
-      const b = e.target.closest(".csXoa");
-      if (!b) return;
-      const noi = b.closest(".tbCard").getAttribute("data-noi");
-      delete csChon[noi];
-      csVeDaChon();
-      csMoDanhSachCuaHang(document.getElementById("csTimKiem").value);
-    });
-
-    document.getElementById("csDaChon").addEventListener("change", function(e) {
-      const card = e.target.closest(".tbCard");
-      if (!card) return;
-      const noi = card.getAttribute("data-noi");
-      if (!csChon[noi]) return;
-      if (e.target.classList.contains("csGioBD")) csChon[noi].gioBatDau = e.target.value;
-      if (e.target.classList.contains("csGioKT")) csChon[noi].gioKetThuc = e.target.value;
-    });
-
-    document.getElementById("btnChamCongSup").addEventListener("click", function() {
-      csChon = {};
-      document.getElementById("csTimKiem").value = "";
-      document.getElementById("csSup").innerHTML = '<option value="">-- Chọn SUP --</option>';
-      themDsUuTien(document.getElementById("csSup"), Object.keys(supPg), UU_TIEN_SUP);
-      document.getElementById("csChuongTrinh").innerHTML = '<option value="">-- Chọn chương trình --</option>';
-      google.script.run.withSuccessHandler(function(d) {
-        (d.chuongTrinh || []).forEach(function(ct) { themOption(document.getElementById("csChuongTrinh"), ct); });
-      }).layDuLieuForm();
-      document.getElementById("csNgay").value = document.getElementById("ngay").value || new Date().toISOString().slice(0, 10);
-      csMoDanhSachCuaHang("");
-      csVeDaChon();
-      modalCS.classList.add("show");
-    });
-    document.getElementById("btnCsHuy").addEventListener("click", function() { modalCS.classList.remove("show"); });
-
-    document.getElementById("btnCsGui").addEventListener("click", function() {
-      const sup = document.getElementById("csSup").value;
-      const chuongTrinh = document.getElementById("csChuongTrinh").value;
-      const ngay = document.getElementById("csNgay").value;
-      if (!sup) { showToast("Vui lòng chọn SUP.", true); return; }
-      if (!chuongTrinh) { showToast("Vui lòng chọn chương trình.", true); return; }
-      if (!ngay) { showToast("Vui lòng chọn ngày.", true); return; }
-      const cards = document.querySelectorAll("#csDaChon .tbCard");
-      if (!cards.length) { showToast("Vui lòng chọn ít nhất 1 cửa hàng.", true); return; }
-      const danhSach = [];
-      for (let i = 0; i < cards.length; i++) {
-        const c = cards[i];
-        const noi = c.getAttribute("data-noi");
-        const gbd = c.querySelector(".csGioBD").value;
-        const gkt = c.querySelector(".csGioKT").value;
-        if (!gbd || !gkt) { showToast("Vui lòng nhập đủ giờ cho: " + noi, true); return; }
-        if (gkt <= gbd) { showToast("Giờ kết thúc phải sau giờ bắt đầu: " + noi, true); return; }
-        danhSach.push({ noiLamViec: noi, gioBatDau: gbd, gioKetThuc: gkt });
-      }
-      const btn = this;
-      btn.disabled = true;
-      showProcessingOverlay("Đang kiểm tra kết nối mạng...");
-      checkPingOnce(function(isOnline) {
-        if (!isOnline) {
-          hideProcessingOverlay(); btn.disabled = false;
-          showToast("📡🚫 Không có kết nối Internet! Vui lòng kiểm tra lại.", true);
-          return;
-        }
-        updateProcessingOverlayMsg("Đang gửi chấm công SUP (" + danhSach.length + " cửa hàng)...");
-        google.script.run
-          .withSuccessHandler(function(res) {
-            hideProcessingOverlay(); btn.disabled = false;
-            if (res.ok) {
-              modalCS.classList.remove("show");
-              showToast("✅ " + res.message);
-              showPill("🧮", "Đã gửi chấm công SUP: <b>" + escHtml(sup) + "</b>", "pill-blue", 3000);
-            } else { showToast(res.message, true); }
-          })
-          .withFailureHandler(function(err) {
-            hideProcessingOverlay(); btn.disabled = false;
-            showToast("Lỗi: " + err.message, true);
-          })
-          .guiDangKySup({ requestId: taoRequestId(), sup: sup, chuongTrinh: chuongTrinh, ngay: ngay, danhSach: danhSach });
-      });
-    });
 
     // =====================================================================
     // ===== ADMIN: DUYỆT CÔNG SUP =====
