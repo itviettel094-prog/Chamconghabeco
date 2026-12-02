@@ -68,6 +68,20 @@
     #modalThietBi { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:60; }
     #modalThietBi.show { display:flex; }
     #modalThietBi .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
+    #modalOnline { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:60; }
+    #modalOnline.show { display:flex; }
+    #modalOnline .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
+    .olStat { background:#f0fff4; border:1.5px solid #28a745; border-radius:10px; padding:6px 12px; font-size:12px; font-weight:700; color:#28a745; text-align:center; }
+    .olCard { display:flex; align-items:center; gap:8px; border:1px solid #d0e8d5; border-radius:10px; padding:8px 10px; margin-bottom:6px; background:#f9fffb; }
+    .olDot { width:10px; height:10px; border-radius:50%; flex:none; background:#9ca3af; }
+    .olDot.on { background:#28a745; animation:olPulse 1.5s infinite; }
+    @keyframes olPulse { 0% { box-shadow:0 0 0 0 rgba(40,167,69,.5); } 70% { box-shadow:0 0 0 8px rgba(40,167,69,0); } 100% { box-shadow:0 0 0 0 rgba(40,167,69,0); } }
+    .olInfo { flex:1; min-width:0; }
+    .olInfo .ten { font-weight:700; color:#28a745; }
+    .olInfo .sub { font-size:11px; color:#6b7280; word-break:break-all; }
+    .olTrangThai { font-size:11px; font-weight:700; flex:none; text-align:right; }
+    .olTrangThai.on { color:#28a745; }
+    .olTrangThai.off { color:#e67e00; }
     #tbList { overflow-y:auto; font-size:12px; }
     .tbCard { border:1px solid #d0e8d5; border-radius:10px; padding:8px 10px; margin-bottom:6px; text-align:left; background:#f9fffb; }
     .tbSub { color:#6b7280; font-size:11px; word-break:break-all; }
@@ -282,6 +296,7 @@
         <button type="button" id="btnLichApp" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">🕒 Lịch đóng/mở web</button>
       </div>
       <button type="button" id="btnThietBi" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý thiết bị</button>
+      <button type="button" id="btnOnline" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">👀 Đang online</button>
 
 
       <div id="ticker"><span id="tickerBell">&#128276;</span><div id="tickerMarquee"><span id="tickerText"></span></div></div>
@@ -464,6 +479,19 @@
       <div class="btns">
         <button type="button" class="huy" id="btnLamMoiTB">Làm mới</button>
         <button type="button" id="btnDongTB">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ người đang online + thống kê truy cập -->
+  <div id="modalOnline">
+    <div class="box">
+      <h3>Người đang online</h3>
+      <div id="olThongKe" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px"></div>
+      <div id="olList" style="overflow-y:auto;font-size:12px;"></div>
+      <div class="btns">
+        <button type="button" class="huy" id="btnLamMoiOnline">🔄 Làm mới</button>
+        <button type="button" id="btnDongOnline">Đóng</button>
       </div>
     </div>
   </div>
@@ -939,7 +967,7 @@ function themOption(select, text) {
 
     function kichHoatKhoa(lockUntil) {
       localStorage.setItem("cc_lockUntil", String(lockUntil));
-      ["modal", "modalDoiMk", "modalDoiMkOtp", "modalDuyet", "modalDkPG", "modalXemBang", "modalThietBi", "modalChuongTrinh", "modalQuenMk", "modalChoDuyet"].forEach(function(id) {
+      ["modal", "modalDoiMk", "modalDoiMkOtp", "modalDuyet", "modalDkPG", "modalXemBang", "modalThietBi", "modalOnline", "modalChuongTrinh", "modalQuenMk", "modalChoDuyet"].forEach(function(id) {
         const el = document.getElementById(id); if (el) el.classList.remove("show");
       });
       hideProcessingOverlay();
@@ -1281,6 +1309,7 @@ function themOption(select, text) {
       if (bat) document.getElementById("modalChoDuyet").classList.remove("show");
 
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
+      document.getElementById("btnOnline").style.display = bat ? "block" : "none";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
       const lkDMK = document.getElementById("linkDoiMkAdmin");
@@ -1290,6 +1319,7 @@ function themOption(select, text) {
       apDungKhoaGio();
       if (!bat) {
         document.getElementById("modalThietBi").classList.remove("show");
+        document.getElementById("modalOnline").classList.remove("show");
         document.getElementById("modalChuongTrinh").classList.remove("show");
         document.getElementById("modalXemBang").classList.remove("show");
         document.getElementById("modalDoiMkOtp").classList.remove("show");
@@ -1763,8 +1793,77 @@ function themOption(select, text) {
           })
           .withFailureHandler(function() {})
           .layTokenAdminTuDong();
+
+        batDauNhipTim();
       }
     })();
+
+    // =====================================================================
+    // ===== NHỊP TIM (để admin biết ai đang online) =====
+    // =====================================================================
+    let nhipTimTimer = null;
+    function guiNhipTim() {
+      if (!window.CC_UT) return;
+      google.script.run.withSuccessHandler(function() {}).withFailureHandler(function() {}).ghiNhipTim();
+    }
+    function batDauNhipTim() {
+      if (nhipTimTimer) return;
+      guiNhipTim();
+      nhipTimTimer = setInterval(guiNhipTim, 25000);
+    }
+
+    // =====================================================================
+    // ===== NGƯỜI ĐANG ONLINE + THỐNG KÊ TRUY CẬP (admin) =====
+    // =====================================================================
+    const modalOnline = document.getElementById("modalOnline");
+    const olList = document.getElementById("olList");
+    const olThongKe = document.getElementById("olThongKe");
+
+    function taiOnline() {
+      olList.textContent = "Đang tải...";
+      olThongKe.innerHTML = "";
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.ok) { olList.textContent = ""; showToast(res.message, true); return; }
+          olThongKe.innerHTML =
+            '<div class="olStat">🟢 Đang online: ' + res.soOnline + '</div>'
+            + '<div class="olStat">👥 Tổng số người từng vào: ' + res.soTongNguoi + '</div>';
+          if (!res.ds.length) { olList.textContent = "Chưa có ai truy cập."; return; }
+          olList.innerHTML = res.ds.map(function(u) {
+            return '<div class="olCard">'
+              + '<div class="olDot' + (u.online ? ' on' : '') + '"></div>'
+              + '<div class="olInfo"><div class="ten">' + escHtml(u.ten || u.email) + '</div>'
+              + '<div class="sub">' + escHtml(u.email) + '</div>'
+              + '<div class="sub">' + escHtml(u.thietBi) + '</div></div>'
+              + '<div class="olTrangThai ' + (u.online ? 'on' : 'off') + '">' + (u.online ? "🟢 Online" : "⚪ " + escHtml(u.thoiGianRoi)) + '</div>'
+              + '</div>';
+          }).join("");
+        })
+        .withFailureHandler(function(err) { olList.textContent = ""; showToast("Lỗi: " + err.message, true); })
+        .adminLayDanhSachOnline(adminToken);
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.ok) return;
+          olThongKe.insertAdjacentHTML("beforeend",
+            '<div class="olStat">📊 Tổng lượt truy cập: ' + res.tongLuot + '</div>'
+            + '<div class="olStat">📅 Hôm nay: ' + res.homNay + ' lượt</div>');
+        })
+        .withFailureHandler(function() {})
+        .adminLayThongKeTruyCap(adminToken);
+    }
+
+    document.getElementById("btnOnline").addEventListener("click", function() {
+      modalOnline.classList.add("show");
+      taiOnline();
+    });
+    document.getElementById("btnLamMoiOnline").addEventListener("click", function() {
+      taiOnline();
+      showPill("🔄", "Đã làm mới", "", 1500);
+    });
+    document.getElementById("btnDongOnline").addEventListener("click", function() {
+      modalOnline.classList.remove("show");
+    });
 
     // ===== Ghi lịch sử truy cập =====
     google.script.run.ghiTruyCap({
