@@ -241,6 +241,9 @@
         <div id="gioToggleWrap" style="display:flex;align-items:center;gap:5px;line-height:1"><span style="vertical-align:middle">Sửa giờ</span><label class="sw" style="width:32px;height:18px;vertical-align:middle;flex-shrink:0"><input type="checkbox" id="gioToggle"><span class="sl" style="border-radius:18px"></span></label></div>
         <div id="ngayToggleWrap" style="display:flex;align-items:center;gap:5px;line-height:1"><span style="vertical-align:middle">Chọn ngày</span><label class="sw" style="width:32px;height:18px;vertical-align:middle;flex-shrink:0"><input type="checkbox" id="ngayToggle"><span class="sl" style="border-radius:18px"></span></label></div>
       </div>
+      <div id="formToggle" style="display:none;align-items:center;justify-content:center;gap:8px;cursor:pointer;user-select:none;margin:2px 0 8px;padding:6px;border:1.5px solid #28a745;border-radius:10px;color:#28a745;font-weight:700;font-size:.78rem;background:#f0fff4">
+        <span id="formTri" style="display:inline-block;transition:transform .2s">▶</span> Form gửi chấm công
+      </div>
       <form id="form">
         <div class="row">
           <div>
@@ -1334,9 +1337,41 @@ function themOption(select, text) {
         document.getElementById("modalXemBang").classList.remove("show");
         document.getElementById("modalDoiMkOtp").classList.remove("show");
       }
+      const daLaAdmin = !!window._dangAdminUI;
+      window._dangAdminUI = bat;
+      document.getElementById("formToggle").style.display = bat ? "flex" : "none";
+      if (!bat) { thuFormAdmin(false); }
+      if (bat && !daLaAdmin) { thuFormAdmin(true); tuMoSauKhiVaoAdmin(); }
       gear.classList.toggle("on", bat);
       kiemTraSoChoDuyet();
       gear.title = bat ? "Đăng xuất admin" : "Admin";
+    }
+
+    // Thu / mở form gửi chấm công (chỉ dùng cho admin)
+    function thuFormAdmin(thu) {
+      document.getElementById("form").style.display = thu ? "none" : "";
+      document.getElementById("formTri").style.transform = thu ? "rotate(0deg)" : "rotate(90deg)";
+    }
+    document.getElementById("formToggle").addEventListener("click", function() {
+      const dangThu = document.getElementById("form").style.display === "none";
+      thuFormAdmin(!dangThu);
+    });
+
+    // Vào admin xong: có yêu cầu chờ duyệt thì mở Duyệt chấm công, không thì mở Bảng chấm công
+    function tuMoSauKhiVaoAdmin() {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.ok && res.ds && res.ds.length > 0) {
+            document.getElementById("modalDuyet").classList.add("show");
+            taiDanhSachDuyet();
+            showPill("⏳", "Có <b>" + res.ds.length + "</b> yêu cầu chờ duyệt", "pill-orange", 3500);
+          } else {
+            document.getElementById("modalXemBang").classList.add("show");
+            xbTaiDanhSachBang();
+          }
+        })
+        .withFailureHandler(function() {})
+        .layDanhSachChoDuyet(adminToken);
     }
 
     function moModalDangNhap() {
