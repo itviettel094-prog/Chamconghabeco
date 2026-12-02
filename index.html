@@ -3752,6 +3752,72 @@ function xbSpecBang(b) {
     }
     function TEN_THU_SUP(thu) { return XB_THU[thu]; }
 
+    function anhSupXemTo(id) {
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9700;display:flex;align-items:center;justify-content:center;padding:10px;color:#fff;font-size:14px";
+      ov.textContent = "Đang tải ảnh...";
+      ov.addEventListener("click", function() { ov.remove(); });
+      document.body.appendChild(ov);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.ok) { ov.textContent = res.message; return; }
+          ov.textContent = "";
+          const im = document.createElement("img");
+          im.src = res.data;
+          im.style.cssText = "max-width:100%;max-height:100%;border-radius:8px";
+          ov.appendChild(im);
+        })
+        .withFailureHandler(function(err) { ov.textContent = "Lỗi: " + err.message; })
+        .adminLayAnhBase64(adminToken, id, false);
+    }
+
+    function anhSupThemMuc(d) {
+      xsNoiDung.insertAdjacentHTML("beforeend",
+        '<div class="xbSecTitle">📷 ẢNH ĐÍNH KÈM</div>'
+        + '<div id="xsAnhBox" style="max-width:420px;margin:0 auto"><div style="text-align:center;color:#6b7280;font-size:12px">Đang tải ảnh...</div></div>');
+      const box = document.getElementById("xsAnhBox");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!document.body.contains(box)) return;
+          if (!res.ok) { box.textContent = res.message; return; }
+          if (!res.ds.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px">Chưa có ảnh nào trong tháng này.</div>'; return; }
+          box.innerHTML = res.ds.map(function(n) {
+            return '<div class="xbDong"><b>📆 ' + escHtml(n.ngay) + '</b>'
+              + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
+              + n.files.map(function(f) {
+                return '<div class="anhO" data-id="' + escHtml(f.id) + '" style="width:96px;text-align:center;cursor:pointer">'
+                  + '<div class="anhImg" style="height:72px;background:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#9ca3af">⏳</div>'
+                  + '<div class="tbSub" style="font-size:10px;word-break:break-word">' + escHtml(f.noi) + '</div></div>';
+              }).join("")
+              + '</div></div>';
+          }).join("");
+
+          const hang = Array.prototype.slice.call(box.querySelectorAll(".anhO"));
+          let dem = 0;
+          function lamTiep() {
+            if (!document.body.contains(box) || dem >= hang.length) return;
+            const o = hang[dem++];
+            google.script.run
+              .withSuccessHandler(function(r) {
+                const im = o.querySelector(".anhImg");
+                if (r.ok) { im.innerHTML = ""; const el = document.createElement("img"); el.src = r.data; el.style.cssText = "width:100%;height:100%;object-fit:cover"; im.appendChild(el); }
+                else im.textContent = "⚠️";
+                lamTiep();
+              })
+              .withFailureHandler(function() { o.querySelector(".anhImg").textContent = "⚠️"; lamTiep(); })
+              .adminLayAnhBase64(adminToken, o.getAttribute("data-id"), true);
+          }
+          lamTiep(); lamTiep(); lamTiep();
+
+          box.addEventListener("click", function(e) {
+            const o = e.target.closest(".anhO");
+            if (o) anhSupXemTo(o.getAttribute("data-id"));
+          });
+        })
+        .withFailureHandler(function(err) { box.textContent = "Lỗi: " + err.message; })
+        .adminLayAnhSup(adminToken, d.sup, d.thang, d.nam);
+    }
+
     function xsVeChiTiet(d) {
       xsVeCheDo("ct");
       let html = '<div class="xbHead"><div class="n">' + escHtml(d.sup) + '</div>'
@@ -3784,7 +3850,7 @@ function xbSpecBang(b) {
         .withSuccessHandler(function(res) {
           hideProcessingOverlay();
           if (!res.ok) { showToast(res.message, true); return; }
-          xsVeChiTiet(res);
+          xsVeChiTiet(res); anhSupThemMuc(res);
         })
         .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
         .adminLayChiTietCongSup(adminToken, xsBang.ten, r.sup);
