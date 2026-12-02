@@ -1856,6 +1856,10 @@ function themOption(select, text) {
       if (nhipTimTimer) return;
       guiNhipTim();
       nhipTimTimer = setInterval(guiNhipTim, 25000);
+      document.addEventListener("visibilitychange", function() { if (!document.hidden) guiNhipTim(); });
+      window.addEventListener("focus", guiNhipTim);
+      window.addEventListener("pageshow", guiNhipTim);
+      window.addEventListener("online", guiNhipTim);
     }
 
     // =====================================================================
