@@ -287,6 +287,12 @@
           <small id="csDem" style="color:#28a745;font-weight:700">Chưa chọn cửa hàng nào</small>
         </div>
 
+        <div id="anhWrap" style="display:none">
+          <label>Ảnh đính kèm (tối đa 3 ảnh)</label>
+          <div class="anhSlot" style="border:1px solid #d0e8d5;border-radius:8px;padding:4px;margin-bottom:4px"><select class="anhCh"><option value="">-- Cửa hàng của ảnh 1 --</option></select><input type="file" class="anhFile" accept="image/*" style="margin-top:4px;padding:4px"></div>
+          <div class="anhSlot" style="border:1px solid #d0e8d5;border-radius:8px;padding:4px;margin-bottom:4px"><select class="anhCh"><option value="">-- Cửa hàng của ảnh 2 --</option></select><input type="file" class="anhFile" accept="image/*" style="margin-top:4px;padding:4px"></div>
+          <div class="anhSlot" style="border:1px solid #d0e8d5;border-radius:8px;padding:4px;margin-bottom:4px"><select class="anhCh"><option value="">-- Cửa hàng của ảnh 3 --</option></select><input type="file" class="anhFile" accept="image/*" style="margin-top:4px;padding:4px"></div>
+        </div>
         <label>Ghi chú (không bắt buộc)</label>
         <input type="text" id="ghiChu" maxlength="300" autocomplete="off" placeholder="Nhập ghi chú nếu có">
 
@@ -1135,6 +1141,52 @@ function themOption(select, text, soThuTu) {
     window.cheDoSup = false;
     let csChon = {};
 
+    function anhCapNhatDsCh() {
+      const ten = Object.keys(csChon);
+      document.querySelectorAll("#anhWrap .anhCh").forEach(function(sel, i) {
+        const cu = sel.value;
+        sel.innerHTML = '<option value="">-- Cửa hàng của ảnh ' + (i + 1) + ' --</option>';
+        ten.forEach(function(t) { themOption(sel, t); });
+        if (cu && csChon[cu]) sel.value = cu;
+        else if (ten.length === 1) sel.value = ten[0];
+      });
+    }
+
+    function anhNen(file) {
+      return new Promise(function(ok, loi) {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = function() {
+          let w = img.naturalWidth, h = img.naturalHeight;
+          const k = Math.min(1, 1280 / Math.max(w, h));
+          w = Math.round(w * k); h = Math.round(h * k);
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const g = c.getContext("2d");
+          g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+          g.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          ok(c.toDataURL("image/jpeg", 0.75).split(",")[1]);
+        };
+        img.onerror = function() { URL.revokeObjectURL(url); loi(new Error("Không đọc được ảnh: " + file.name)); };
+        img.src = url;
+      });
+    }
+
+    function anhThuThap() {
+      const ds = [];
+      document.querySelectorAll("#anhWrap .anhSlot").forEach(function(s) {
+        const f = s.querySelector(".anhFile").files[0];
+        if (f) ds.push({ f: f, noi: s.querySelector(".anhCh").value });
+      });
+      for (let i = 0; i < ds.length; i++) {
+        if (!ds[i].noi) return Promise.reject(new Error("Vui lòng chọn cửa hàng cho từng ảnh đính kèm."));
+      }
+      return Promise.all(ds.map(function(x) {
+        return anhNen(x.f).then(function(b64) { return { noiLamViec: x.noi, data: b64 }; });
+      }));
+    }
+
     function csMoDanhSachCuaHang(filter) {
       const box = document.getElementById("csDsCuaHang");
       const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
@@ -1148,6 +1200,7 @@ function themOption(select, text, soThuTu) {
       }).join("");
     }
     function csCapNhatDem() {
+      anhCapNhatDsCh();
       const n = Object.keys(csChon).length;
       document.getElementById("csDem").textContent = n
         ? "Đã chọn " + n + " cửa hàng ≈ " + (n / 3).toFixed(2) + " công (đủ 3 cửa hàng = 1 công)"
@@ -1164,6 +1217,7 @@ function themOption(select, text, soThuTu) {
       window.cheDoSup = bat;
       document.getElementById("noiDonWrap").style.display = bat ? "none" : "";
       document.getElementById("supMulti").style.display = bat ? "block" : "none";
+      document.getElementById("anhWrap").style.display = bat ? "block" : "none";
       document.getElementById("noiLamViec").required = !bat;
       if (bat) {
         csChon = {};
@@ -1197,6 +1251,18 @@ function themOption(select, text, soThuTu) {
     });
 
     function guiFormSup() {
+      if (window._anhDangXuLy) return;
+      window._anhDangXuLy = true;
+      showProcessingOverlay("Đang xử lý ảnh đính kèm...");
+      anhThuThap().then(function(dsAnh) {
+        window._anhDangXuLy = false; hideProcessingOverlay();
+        guiFormSupGoc(dsAnh);
+      }, function(e) {
+        window._anhDangXuLy = false; hideProcessingOverlay();
+        showToast(e.message, true);
+      });
+    }
+    function guiFormSupGoc(dsAnh) {
       const sup = document.getElementById("sup").value;
       const chuongTrinh = document.getElementById("chuongTrinh").value;
       const ngay = document.getElementById("ngay").value;
@@ -1236,7 +1302,7 @@ function themOption(select, text, soThuTu) {
             hideProcessingOverlay(); moLai();
             showToast("Lỗi: " + err.message, true);
           })
-          .guiDangKySup({ requestId: taoRequestId(), sup: sup, chuongTrinh: chuongTrinh, ngay: ngay, danhSach: danhSach });
+          .guiDangKySup({ requestId: taoRequestId(), sup: sup, chuongTrinh: chuongTrinh, ngay: ngay, danhSach: danhSach, anh: dsAnh });
       });
     }
 
