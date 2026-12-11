@@ -314,9 +314,6 @@
         <button type="button" id="btnChoDuyet" class="btnVien">⏳ Chờ phê duyệt</button>
         <button type="button" id="btnDuyet">Duyệt chấm công</button>
       </div>
-      <div class="btnRow" id="rowSupCK"><button type="button" id="btnXemBangSupCK" class="btnVien">📊 Bảng công SUP</button><button type="button" id="btnChoDuyetSupCK" class="btnVien">⏳ Chờ duyệt SUP</button></div>
-      <div>
-      </div>
 
       <div class="btnRow">
         <button type="button" id="btnChuongTrinh" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">Quản lý chương trình</button>
@@ -332,7 +329,6 @@
       </div>
 
 
-      
       <div id="ticker"><span id="tickerBell">&#128276;</span><div id="tickerMarquee"><span id="tickerText"></span></div></div>
     </div>
   </div>
@@ -441,16 +437,6 @@
     </div>
   </div>
 
-  <div id="modalChoDuyetSup" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center;padding:16px;z-index:57">
-    <div class="box" style="max-width:480px;max-height:85vh;display:flex;flex-direction:column">
-      <h3>Chờ duyệt công SUP</h3>
-      <div id="dsChoDuyetSup" style="overflow-y:auto;margin:8px 0;border-top:1px solid var(--border);font-size:13px;padding-top:8px"></div>
-      <div class="btns">
-        <button type="button" class="huy" id="btnLamMoiChoDuyetSup">🔄 Làm mới</button>
-        <button type="button" id="btnDongChoDuyetSup">Đóng</button>
-      </div>
-    </div>
-  </div>
   <!-- Cửa sổ duyệt chấm công -->
   <div id="modalDuyet">
     <div class="box">
@@ -605,8 +591,6 @@
       <div class="xbBtns">
         <button type="button" class="huy" id="btnXsQuayLai" style="display:none">← Quay lại</button>
         <button type="button" class="huy" id="btnXsLamMoi">🔄 Làm mới</button>
-        <button type="button" id="btnXsXemPptx" style="display:none;background:#1976d2">👁️ Xem báo cáo PPTX</button>
-        <button type="button" id="btnXsTaiPptx" style="display:none;background:#e67e00">📥 Tải ảnh chấm công PPTX</button>
         <button type="button" id="btnXsDong">Đóng</button>
       </div>
     </div>
@@ -709,7 +693,7 @@
 window.addEventListener("unhandledrejection", function(e) {
   try { showToast("Lỗi: " + (e.reason && e.reason.message || e.reason), true, 9000); } catch (x) {}
 });
-const API_URL = "https://script.google.com/macros/s/AKfycbzXttdJHJKyreoENdfO1DxGZKPFB5xDumt9TpqtZX0zHVo2FUJvlgSuAiAFaXDHRiYciw/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbym4HzjL-fq9xyjHJ2UTWFuoOohwDuuB6PPYolGMaDWKaXMhX97cjk0zEI52M_fHKeTBQ/exec";
     (function () {
       function runner(okFn, failFn) {
         return new Proxy({}, {
@@ -766,7 +750,7 @@ function fetchThuLai(url, opts, lan) {
     return new Promise(function(ok) { setTimeout(ok, 2500 * (lan + 1)); }).then(function() { return fetchThuLai(url, opts, lan + 1); });
   });
 }
-let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNgay = false, choPhepSuaGio = false;
+let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNgay = false;
 
     function apDungKhoaNgay() {
       document.getElementById("ngay").disabled = !(adminToken || choPhepChonNgay);
@@ -791,29 +775,15 @@ let supPg = {}, cuaHang = {}, gioMacDinhPG = {}, adminToken = "", choPhepChonNga
     });
 
     function apDungKhoaGio() {
-      const mo = choPhepSuaGio;
+      const mo = !!adminToken && document.getElementById("gioToggle").checked;
       document.getElementById("gioBatDau").disabled = !mo;
       document.getElementById("gioKetThuc").disabled = !mo;
       document.getElementById("gioToggle").disabled = !adminToken;
       document.getElementById("ngayToggle").disabled = !adminToken;
     }
     document.getElementById("gioToggle").addEventListener("change", function() {
-      const cb = this, bat = cb.checked;
-      showProcessingOverlay("Đang cập nhật quyền sửa giờ...");
-      google.script.run
-        .withSuccessHandler(function(res) {
-          hideProcessingOverlay();
-          if (res.ok) {
-            choPhepSuaGio = bat;
-            apDungKhoaGio();
-            showPill(bat ? "🔓" : "🔒", bat ? "Mọi người được sửa giờ làm việc" : "Chỉ dùng giờ mặc định của PG", bat ? "pill-blue" : "pill-orange", 2500);
-          } else { cb.checked = !bat; showToast(res.message, true); }
-        })
-        .withFailureHandler(function(err) {
-          hideProcessingOverlay(); cb.checked = !bat;
-          showToast("Lỗi: " + err.message, true);
-        })
-        .adminDatChoPhepSuaGio(adminToken, bat);
+      apDungKhoaGio();
+      showPill(this.checked ? "🔓" : "🔒", this.checked ? "Đã bật sửa giờ làm việc" : "Đã khóa giờ làm việc", this.checked ? "pill-blue" : "pill-orange", 2000);
     });
 
     // =====================================================================
@@ -1074,7 +1044,6 @@ function themOption(select, text, soThuTu) {
       });
       hideProcessingOverlay();
       xbDongCuaSoIn();
-      document.getElementById("modalChoDuyetSup").style.display = "none";
       document.getElementById("lockScreen").classList.add("active");
       clearInterval(khoaTimer);
       demNguoc(lockUntil);
@@ -1149,53 +1118,21 @@ function themOption(select, text, soThuTu) {
       });
     })();
 
-    // ===== Tải dữ liệu form (timeout + tự thử lại + nút tải lại) =====
-    let daTaiForm = false;
-    function hienBaoTaiLai(hien) {
-      let b = document.getElementById("bannerTaiLai");
-      if (!hien) { if (b) b.remove(); return; }
-      if (b) return;
-      b = document.createElement("div");
-      b.id = "bannerTaiLai";
-      b.style.cssText = "background:#fff3cd;border:1.5px solid #e67e00;color:#8a5200;border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:.78rem;font-weight:600;text-align:center";
-      b.innerHTML = '⚠️ Chưa tải được dữ liệu (mạng chậm hoặc máy chủ bận).<br>Bấm nút dưới đây, hoặc kéo xuống để làm mới trang.'
-        + '<button type="button" id="btnTaiLaiForm" style="margin-top:6px;padding:6px">🔄 Tải lại dữ liệu</button>';
-      const cb = document.querySelector(".card-body");
-      cb.insertBefore(b, cb.firstChild);
-      document.getElementById("btnTaiLaiForm").addEventListener("click", function() { hienBaoTaiLai(false); taiDuLieuForm(0); });
-    }
-    function taiDuLieuForm(lan) {
-      if (daTaiForm) return;
-      let xong = false;
-      function thatBai() {
-        if (daTaiForm) return;
-        if (lan < 2) setTimeout(function() { taiDuLieuForm(lan + 1); }, 1500);
-        else hienBaoTaiLai(true);
-      }
-      const timer = setTimeout(function() { if (!xong) { xong = true; thatBai(); } }, 15000);
-      google.script.run
-        .withSuccessHandler(function(d) {
-          clearTimeout(timer);
-          if (daTaiForm) return;
-          if (!d) { if (!xong) { xong = true; thatBai(); } return; }
-          xong = true; daTaiForm = true; hienBaoTaiLai(false);
-          supPg = d.supPg || {};
-          cuaHang = d.cuaHang || {};
-          document.getElementById("ngay").value = d.ngayIso;
-          choPhepChonNgay = !!d.choPhepChonNgay;
-          apDungKhoaNgay();
-          themDsUuTien(document.getElementById("sup"), Object.keys(supPg), UU_TIEN_SUP);
-          themDsUuTien(document.getElementById("noiLamViec"), Object.keys(cuaHang), UU_TIEN_CH, true);
-          (d.chuongTrinh || []).forEach(ct => themOption(document.getElementById("chuongTrinh"), ct));
-          choPhepSuaGio = !!d.choPhepSuaGio;
-          document.getElementById("gioToggle").checked = choPhepSuaGio;
-          apDungKhoaGio();
-          gioMacDinhPG = d.gioMacDinhPG || {};
-        })
-        .withFailureHandler(function() { clearTimeout(timer); if (!xong) { xong = true; thatBai(); } })
-        .layDuLieuForm();
-    }
-    taiDuLieuForm(0);
+    // ===== Tải dữ liệu form =====
+    google.script.run
+      .withSuccessHandler(function(d) {
+        supPg = d.supPg || {};
+        cuaHang = d.cuaHang || {};
+        document.getElementById("ngay").value = d.ngayIso;
+        choPhepChonNgay = !!d.choPhepChonNgay;
+        apDungKhoaNgay();
+        themDsUuTien(document.getElementById("sup"), Object.keys(supPg), UU_TIEN_SUP);
+        themDsUuTien(document.getElementById("noiLamViec"), Object.keys(cuaHang), UU_TIEN_CH, true);
+        (d.chuongTrinh || []).forEach(ct => themOption(document.getElementById("chuongTrinh"), ct));
+        gioMacDinhPG = d.gioMacDinhPG || {};
+      })
+      .withFailureHandler(function(err) { showToast("Lỗi tải dữ liệu: " + err.message, true); })
+      .layDuLieuForm();
 
     google.script.run.withSuccessHandler(function(v) {
       document.getElementById("verStrip").innerHTML = "Phiên bản: <b>" + v.version + "</b> - Cập nhật lúc (" + v.dateStr + ")";
@@ -1296,17 +1233,17 @@ function themOption(select, text, soThuTu) {
 
     function csMoDanhSachCuaHang(filter) {
       const box = document.getElementById("csDsCuaHang");
-      const dsUT = layDsCuaHangUuTien();
+      const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
       const f = chuanKhoa(filter || "");
-      const loc = dsUT.filter(function(x) { return !f || chuanKhoa(x.t).indexOf(f) !== -1; });
+      const loc = ten.filter(function(t) { return !f || chuanKhoa(t).indexOf(f) !== -1; });
       if (!loc.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;padding:8px">Không tìm thấy cửa hàng nào.</div>'; return; }
-      box.innerHTML = loc.map(function(x) { const t = x.t;
+      box.innerHTML = loc.map(function(t) {
         return '<label style="display:flex;align-items:center;gap:6px;padding:4px 2px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0;text-align:left;text-transform:none;font-weight:400">'
           + '<input type="checkbox" class="csCheck" value="' + escHtml(t) + '" ' + (csChon[t] ? "checked" : "") + ' style="width:16px;height:16px;flex:none;padding:0"> '
-          + '<span' + (x.mau ? ' style="color:' + x.mau + ';font-weight:bold"' : '') + '>' + x.stt + '. ' + escHtml(t) + '</span></label>';
+          + '<span>' + escHtml(t) + '</span></label>';
       }).join("");
     }
-    function layDsCuaHangUuTien() { const dau = [], con = []; Object.keys(cuaHang).forEach(function(t) { const dc = chuanKhoa(cuaHang[t] || ""); let idx = -1; for (let i = 0; i < UU_TIEN_CH.length; i++) { if (chuanKhoa(UU_TIEN_CH[i].ten) === chuanKhoa(t) && chuanKhoa(UU_TIEN_CH[i].diaChi) === dc) { idx = i; break; } } if (idx >= 0) dau.push({ t: t, i: idx }); else con.push(t); }); dau.sort(function(a, b) { return a.i - b.i; }); con.sort(function(a, b) { return a.localeCompare(b, "vi"); }); const kq = []; dau.forEach(function(x, n) { kq.push({ t: x.t, mau: MAU_CAU_VONG[n % MAU_CAU_VONG.length] }); }); con.forEach(function(t) { kq.push({ t: t, mau: "" }); }); kq.forEach(function(x, i) { x.stt = i + 1; }); return kq; } function csCapNhatDem() {
+    function csCapNhatDem() {
       anhCapNhatDsCh();
       const n = Object.keys(csChon).length;
       document.getElementById("csDem").textContent = n
@@ -1418,16 +1355,7 @@ function themOption(select, text, soThuTu) {
     });
 
     document.getElementById("pg").addEventListener("change", function() {
-      if (this.value === "__SUP__" || /^sup\s*-\s*/i.test(String(this.value || "").trim())) {
-        datCheDoSup(true);
-        const tenSup = "Sup - " + document.getElementById("sup").value;
-        const gioSup = gioMacDinhPG[tenSup];
-        if (gioSup) {
-          document.getElementById("gioBatDau").value = gioSup.gioBatDau || "";
-          document.getElementById("gioKetThuc").value = gioSup.gioKetThuc || "";
-        }
-        return;
-      }
+      if (this.value === "__SUP__" || /^sup\s*-\s*/i.test(String(this.value || "").trim())) { datCheDoSup(true); return; }
       if (window.cheDoSup) datCheDoSup(false);
       const gio = gioMacDinhPG[this.value];
       if (gio) {
@@ -1651,9 +1579,10 @@ function themOption(select, text, soThuTu) {
 
     function batCheDoAdmin(bat) {
       apDungKhoaNgay();
+      document.getElementById("ngayToggle").checked = choPhepChonNgay;
       document.getElementById("badge").style.display = bat ? "block" : "none";
       document.getElementById("btnDuyet").style.display = bat ? "block" : "none";
-      document.getElementById("btnChoDuyet").style.display = bat ? "none" : ""; document.getElementById("rowSupCK").style.display = bat ? "none" : "flex";
+      document.getElementById("btnChoDuyet").style.display = bat ? "none" : "";
       if (bat) document.getElementById("modalChoDuyet").classList.remove("show");
 
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
@@ -1665,7 +1594,7 @@ function themOption(select, text, soThuTu) {
       const lkDMK = document.getElementById("linkDoiMkAdmin");
       if (lkDMK) lkDMK.style.display = bat ? "inline" : "none";
       document.getElementById("toggleWrap").style.display = bat ? "flex" : "none";
-      if (!bat) { document.getElementById("gioToggle").checked = choPhepSuaGio; }
+      if (!bat) { document.getElementById("gioToggle").checked = false; }
       apDungKhoaGio();
       if (!bat) {
         document.getElementById("modalThietBi").classList.remove("show");
@@ -1680,19 +1609,7 @@ function themOption(select, text, soThuTu) {
       window._dangAdminUI = bat;
       document.getElementById("formToggle").style.display = bat ? "flex" : "none";
       if (!bat) { thuFormAdmin(false); }
-      if (bat && !daLaAdmin) {
-
-        apDungKhoaGio();
-        google.script.run.withSuccessHandler(function(d) {
-          choPhepChonNgay = !!d.choPhepChonNgay;
-          document.getElementById("ngayToggle").checked = choPhepChonNgay;
-          choPhepSuaGio = !!d.choPhepSuaGio;
-          document.getElementById("gioToggle").checked = choPhepSuaGio;
-          apDungKhoaGio();
-          apDungKhoaNgay();
-        }).layDuLieuForm();
-        thuFormAdmin(true); tuMoSauKhiVaoAdmin();
-      }
+      if (bat && !daLaAdmin) { thuFormAdmin(true); tuMoSauKhiVaoAdmin(); }
       gear.classList.toggle("on", bat);
       kiemTraSoChoDuyet();
       gear.title = bat ? "Đăng xuất admin" : "Admin";
@@ -1747,8 +1664,6 @@ function themOption(select, text, soThuTu) {
           document.getElementById("ngay").value = d.ngayIso;
           choPhepChonNgay = !!d.choPhepChonNgay;
           apDungKhoaNgay();
-          choPhepSuaGio = !!d.choPhepSuaGio;
-          apDungKhoaGio();
         }).layDuLieuForm();
         return;
       }
@@ -2267,54 +2182,6 @@ function themOption(select, text, soThuTu) {
     document.getElementById("btnDongOnline").addEventListener("click", function() {
       modalOnline.classList.remove("show");
     });
-
-    // ===== SUP: chờ duyệt + bảng công (chỉ xem) =====
-    const modalChoDuyetSup = document.getElementById("modalChoDuyetSup");
-    const dsChoDuyetSupEl = document.getElementById("dsChoDuyetSup");
-    function nhomChoDuyetSup(list) {
-      const nhom = {}, ds = [];
-      list.forEach(function(r) {
-        const k = r.sup + "|" + r.ngay + "|" + r.chuongTrinh;
-        if (!nhom[k]) { nhom[k] = { sup: r.sup, ngay: r.ngay, chuongTrinh: r.chuongTrinh, thoiGian: r.thoiGian, cuaHang: [] }; ds.push(nhom[k]); }
-        nhom[k].cuaHang.push(r.noiLamViec + (r.gio ? " (" + r.gio + ")" : ""));
-      });
-      return ds;
-    }
-    function taiSoChoDuyetSup() {
-      google.script.run.withSuccessHandler(function(list) {
-        const n = list ? nhomChoDuyetSup(list).length : 0;
-        document.getElementById("btnChoDuyetSupCK").textContent = "⏳ Chờ duyệt SUP" + (n ? " (" + n + ")" : "");
-      }).withFailureHandler(function() {}).congKhaiLayDanhSachChoDuyetSup();
-    }
-    function taiDsChoDuyetSupXem() {
-      dsChoDuyetSupEl.textContent = "Đang tải...";
-      google.script.run
-        .withSuccessHandler(function(list) {
-          const ds = nhomChoDuyetSup(list || []);
-          document.getElementById("btnChoDuyetSupCK").textContent = "⏳ Chờ duyệt SUP" + (ds.length ? " (" + ds.length + ")" : "");
-          if (!ds.length) { dsChoDuyetSupEl.textContent = "✅ Không có yêu cầu SUP nào đang chờ duyệt."; return; }
-          dsChoDuyetSupEl.innerHTML = '<div style="text-align:center;font-weight:700;color:#dc3545;margin-bottom:6px">' + ds.length + ' yêu cầu đang chờ admin phê duyệt</div>'
-            + ds.map(function(g, i) {
-              return '<div class="tbCard"><div style="font-weight:700;color:#28a745">' + (i + 1) + '. 👤 SUP: ' + escHtml(g.sup) + '</div>'
-                + '<div>🏷️ ' + escHtml(g.chuongTrinh) + '</div>'
-                + '<div>📅 ' + escHtml(g.ngay) + ' · ' + g.cuaHang.length + ' cửa hàng</div>'
-                + g.cuaHang.map(function(c) { return '<div class="tbSub">📍 ' + escHtml(c) + '</div>'; }).join("")
-                + (g.thoiGian ? '<div class="tbSub">Gửi lúc: ' + escHtml(g.thoiGian) + '</div>' : '') + '</div>';
-            }).join("");
-        })
-        .withFailureHandler(function(err) { dsChoDuyetSupEl.textContent = ""; showToast("Lỗi: " + err.message, true); })
-        .congKhaiLayDanhSachChoDuyetSup();
-    }
-    document.getElementById("btnChoDuyetSupCK").addEventListener("click", function() { modalChoDuyetSup.style.display = "flex"; taiDsChoDuyetSupXem(); });
-    document.getElementById("btnLamMoiChoDuyetSup").addEventListener("click", function() { taiDsChoDuyetSupXem(); showPill("🔄", "Đã làm mới danh sách!", "", 2000); });
-    document.getElementById("btnDongChoDuyetSup").addEventListener("click", function() { modalChoDuyetSup.style.display = "none"; });
-    modalChoDuyetSup.addEventListener("click", function(e) { if (e.target === modalChoDuyetSup) modalChoDuyetSup.style.display = "none"; });
-    document.getElementById("btnXemBangSupCK").addEventListener("click", function() {
-      document.getElementById("modalXemBangSup").classList.add("show");
-      xsTaiDanhSachBang();
-    });
-    taiSoChoDuyetSup();
-    setInterval(taiSoChoDuyetSup, 120000);
 
     // ===== Ghi lịch sử truy cập =====
     google.script.run.ghiTruyCap({
@@ -3458,7 +3325,6 @@ function xbSpecBang(b) {
       google.script.run.withSuccessHandler(function(d) {
         supPg = d.supPg || {};
         gioMacDinhPG = d.gioMacDinhPG || {};
-        if (!adminToken) { choPhepChonNgay = !!d.choPhepChonNgay; apDungKhoaNgay(); }
         const sel = document.getElementById("sup"), pgSel = document.getElementById("pg");
         const supCu = sel.value, pgCu = pgSel.value;
         sel.innerHTML = '<option value="">-- Chọn SUP --</option>';
@@ -3815,14 +3681,11 @@ function xbSpecBang(b) {
     const xsSelect = document.getElementById("xsSelect");
     const xsNoiDung = document.getElementById("xsNoiDung");
     const btnXsQuayLai = document.getElementById("btnXsQuayLai");
-    let xsBang = null, xsCheDo = "ds", xsChiTiet = null;
+    let xsBang = null, xsCheDo = "ds";
 
     function xsVeCheDo(cheDo) {
       xsCheDo = cheDo;
       btnXsQuayLai.style.display = cheDo === "ct" ? "block" : "none";
-      const hienBC = (cheDo === "ct" && adminToken) ? "block" : "none";
-      document.getElementById("btnXsXemPptx").style.display = hienBC;
-      document.getElementById("btnXsTaiPptx").style.display = hienBC;
       document.getElementById("xsTieuDe").textContent = cheDo === "ct" ? "Chi tiết công SUP" : "Bảng công SUP";
     }
 
@@ -3843,7 +3706,7 @@ function xbSpecBang(b) {
           xsTaiBang(xsSelect.value);
         })
         .withFailureHandler(function(err) { xsNoiDung.textContent = ""; showToast("Lỗi: " + err.message, true); })
-        .congKhaiLayDanhSachBangCongSup();
+        .adminLayDanhSachBangCongSup(adminToken);
     }
 
     function xsTaiBang(ten) {
@@ -3856,7 +3719,7 @@ function xbSpecBang(b) {
           xsVeDanhSach();
         })
         .withFailureHandler(function(err) { xsNoiDung.textContent = ""; showToast("Lỗi: " + err.message, true); })
-        .congKhaiLayBangCongSup(ten);
+        .adminLayBangCongSup(adminToken, ten);
     }
 
     function xsVeDanhSach() {
@@ -3922,9 +3785,8 @@ function xbSpecBang(b) {
             return '<div class="xbDong"><b>📆 ' + escHtml(n.ngay) + '</b>'
               + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
               + n.files.map(function(f) {
-                return '<div class="anhO" data-id="' + escHtml(f.id) + '" style="width:96px;text-align:center;cursor:pointer;position:relative">'
+                return '<div class="anhO" data-id="' + escHtml(f.id) + '" style="width:96px;text-align:center;cursor:pointer">'
                   + '<div class="anhImg" style="height:72px;background:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#9ca3af">⏳</div>'
-                  + '<label class="anhThayBtn" onclick="event.stopPropagation()" style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,.6);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer" title="Thay ảnh khác">🔄<input type="file" accept="image/*" class="anhThayFile" style="display:none"></label>'
                   + '<div class="tbSub" style="font-size:10px;word-break:break-word">' + escHtml(f.noi) + '</div></div>';
               }).join("")
               + '</div></div>';
@@ -3947,40 +3809,9 @@ function xbSpecBang(b) {
           }
           lamTiep(); lamTiep(); lamTiep();
 
-          box.addEventListener("change", function(e) {
-            if (!e.target.classList.contains("anhThayFile")) return;
-            e.stopPropagation();
+          box.addEventListener("click", function(e) {
             const o = e.target.closest(".anhO");
-            const file = e.target.files[0];
-            if (!o || !file) return;
-            const idCu = o.getAttribute("data-id");
-            showProcessingOverlay("Đang xử lý ảnh mới...");
-            anhNen(file).then(function(b64) {
-              updateProcessingOverlayMsg("Đang thay ảnh trong báo cáo...");
-              google.script.run
-                .withSuccessHandler(function(res) {
-                  hideProcessingOverlay();
-                  showToast(res.ok ? "✅ " + res.message : res.message, !res.ok);
-                  if (res.ok) {
-                    o.setAttribute("data-id", res.fileIdMoi);
-                    const im = o.querySelector(".anhImg");
-                    im.innerHTML = "";
-                    const elImg = document.createElement("img");
-                    elImg.src = URL.createObjectURL(file);
-                    elImg.style.cssText = "width:100%;height:100%;object-fit:cover";
-                    im.appendChild(elImg);
-                    showPill("🔄", "Đã thay ảnh thành công", "pill-blue", 2500);
-                  }
-                })
-                .withFailureHandler(function(err) {
-                  hideProcessingOverlay();
-                  showToast("Lỗi: " + err.message, true);
-                })
-                .adminThayAnhSup(adminToken, idCu, b64);
-            }, function(e2) {
-              hideProcessingOverlay();
-              showToast(e2.message, true);
-            });
+            if (o) anhSupXemTo(o.getAttribute("data-id"));
           });
         })
         .withFailureHandler(function(err) { box.textContent = "Lỗi: " + err.message; })
@@ -3988,7 +3819,6 @@ function xbSpecBang(b) {
     }
 
     function xsVeChiTiet(d) {
-      xsChiTiet = d;
       xsVeCheDo("ct");
       let html = '<div class="xbHead"><div class="n">' + escHtml(d.sup) + '</div>'
         + '<div class="s">' + escHtml(d.chuongTrinh) + '  |  Tháng ' + escHtml(d.thang) + '/' + escHtml(d.nam) + '</div></div>';
@@ -4020,92 +3850,13 @@ function xbSpecBang(b) {
         .withSuccessHandler(function(res) {
           hideProcessingOverlay();
           if (!res.ok) { showToast(res.message, true); return; }
-          xsVeChiTiet(res); if (adminToken) anhSupThemMuc(res);
+          xsVeChiTiet(res); anhSupThemMuc(res);
         })
         .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
-        .congKhaiLayChiTietCongSup(xsBang.ten, r.sup);
+        .adminLayChiTietCongSup(adminToken, xsBang.ten, r.sup);
     });
 
-    // ----- Báo cáo PPTX của SUP: Xem (chọn Google Slides / PDF) + Tải .pptx -----
-function b64ToBlob(b64, mime) {
-  const bin = atob(b64), arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
-}
-
-function xsLayBaoCao(dinhDang, thongBao, cb, onFail) {
-  if (!xsChiTiet || !adminToken) { if (onFail) onFail(); return; }
-  showProcessingOverlay(thongBao);
-  google.script.run
-    .withSuccessHandler(function(res) {
-      hideProcessingOverlay();
-      if (!res.ok) { showToast(res.message, true); if (onFail) onFail(); return; }
-      cb(res);
-    })
-    .withFailureHandler(function(err) {
-      hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); if (onFail) onFail();
-    })
-    .adminLayBaoCaoSup(adminToken, xsChiTiet.sup, xsChiTiet.thang, xsChiTiet.nam, dinhDang);
-}
-
-function xsMoLinkSlides() {
-  const w = window.open("", "_blank");
-  xsLayBaoCao("link", "Đang lấy link Google Slides...", function(res) {
-    if (w) w.location.href = res.url;
-    else showToast("Trình duyệt chặn cửa sổ mới. Hãy cho phép popup rồi thử lại.", true);
-  }, function() { if (w) w.close(); });
-}
-
-function xsXemPdf() {
-  xsLayBaoCao("pdf", "Đang tải báo cáo để xem...", function(res) {
-    const url = URL.createObjectURL(b64ToBlob(res.data, "application/pdf"));
-    const ov = document.createElement("div");
-    ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9700;display:flex;flex-direction:column;padding:8px";
-    ov.innerHTML = '<div style="background:#28a745;color:#fff;padding:8px 12px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-      + '<b style="font-size:13px">📑 ' + escHtml(res.ten.replace(/\.pdf$/, "")) + '</b>'
-      + '<div style="display:flex;gap:6px"><a href="' + url + '" target="_blank" style="color:#fff;font-size:12px;font-weight:700;align-self:center">Mở tab mới</a>'
-      + '<button type="button" id="xsDongXemPptx" style="width:auto;margin:0;padding:5px 12px;background:rgba(255,255,255,.2);border:1.5px solid #fff">✕ Đóng</button></div></div>'
-      + '<iframe src="' + url + '" style="flex:1;border:0;background:#fff;border-radius:0 0 10px 10px"></iframe>';
-    document.body.appendChild(ov);
-    document.getElementById("xsDongXemPptx").addEventListener("click", function() { ov.remove(); URL.revokeObjectURL(url); });
-  });
-}
-
-document.getElementById("btnXsXemPptx").addEventListener("click", function() {
-  if (!xsChiTiet) return;
-  const ov = document.createElement("div");
-  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9600";
-  ov.innerHTML = '<div class="box" style="text-align:center;max-width:300px"><h3>Xem báo cáo PPTX</h3>'
-    + '<div style="font-size:12px;color:#555;margin:6px 0">SUP: <b>' + escHtml(xsChiTiet.sup) + '</b> · Tháng ' + escHtml(xsChiTiet.thang) + '/' + escHtml(xsChiTiet.nam) + '</div>'
-    + '<button type="button" data-k="link" style="background:#28a745">🔗 Mở bằng Google Slides</button>'
-    + '<button type="button" data-k="pdf" style="background:#1976d2">📑 Xem trước PDF</button>'
-    + '<button type="button" class="huy" data-k="0">Đóng</button></div>';
-  ov.addEventListener("click", function(e) {
-    const b = e.target.closest("button[data-k]");
-    if (!b && e.target !== ov) return;
-    document.body.removeChild(ov);
-    if (!b) return;
-    const k = b.getAttribute("data-k");
-    if (k === "link") xsMoLinkSlides();
-    else if (k === "pdf") xsXemPdf();
-  });
-  document.body.appendChild(ov);
-});
-
-document.getElementById("btnXsTaiPptx").addEventListener("click", function() {
-  xsLayBaoCao("pptx", "Đang tạo file PPTX của " + (xsChiTiet ? xsChiTiet.sup : "") + "...", function(res) {
-    const blob = b64ToBlob(res.data, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = res.ten;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
-    showToast("✅ Đã tải: " + res.ten);
-    showPill("📥", "Đã tải file PPTX", "pill-orange", 3000);
-  });
-});
-
-document.getElementById("btnXemBangSup").addEventListener("click", function() {
+    document.getElementById("btnXemBangSup").addEventListener("click", function() {
       modalXS.classList.add("show");
       xsTaiDanhSachBang();
     });
