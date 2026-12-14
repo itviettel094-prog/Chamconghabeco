@@ -2593,6 +2593,8 @@ function themOption(select, text, soThuTu) {
       }
       const xong = Math.min(batDau + lo.length, rows.length);
       updateProcessingOverlayMsg(rows.length === 1 && nhan ? "Đang duyệt: " + nhan + "..." : "Đang duyệt " + xong + "/" + rows.length + "...");
+      clearTimeout(window._poTimer);
+      window._poTimer = setTimeout(hideProcessingOverlay, 60000);
       google.script.run
         .withSuccessHandler(function(res) {
           if (res.ok) { duyetLo(rows, batDau + BATCH, nhan); return; }
@@ -3717,6 +3719,43 @@ function xbSpecBang(b) {
     }
 
     function guiDuyetSup(rows, nhan) {
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].gioBatDau && rows[i].gioKetThuc && rows[i].gioKetThuc <= rows[i].gioBatDau) {
+          showToast("Giờ kết thúc phải sau giờ bắt đầu.", true); return;
+        }
+      }
+      dsDuyetSup.style.pointerEvents = "none"; dsDuyetSup.style.opacity = ".5";
+      showProcessingOverlay("Đang duyệt...");
+
+      function ketThuc(thongBao, loi) {
+        hideProcessingOverlay();
+        taiDanhSachDuyetSup(); kiemTraSoChoDuyet();
+        showToast(thongBao, loi);
+      }
+
+      function duyetLo(batDau) {
+        if (batDau >= rows.length) {
+          ketThuc(nhan ? "✅ Đã duyệt: " + nhan : "✅ Đã duyệt " + rows.length + " yêu cầu!");
+          return;
+        }
+        updateProcessingOverlayMsg("Đang duyệt " + Math.min(batDau + 3, rows.length) + "/" + rows.length + "...");
+        // Giữ màn hình chờ không tự tắt khi duyệt nhiều mục
+        clearTimeout(window._poTimer);
+        window._poTimer = setTimeout(hideProcessingOverlay, 60000);
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res.ok) duyetLo(batDau + 3);
+            else ketThuc("Lỗi: " + res.message, true);
+          })
+          .withFailureHandler(function() {
+            ketThuc("Mất kết nối khi duyệt. Đã tải lại danh sách, vui lòng kiểm tra lại!", true);
+          })
+          .duyetTheoTokenSup(adminToken, rows.slice(batDau, batDau + 3), taoRequestId());
+      }
+      duyetLo(0);
+    }
+
+    function guiDuyetSup_CU(rows, nhan) {
       for (let i = 0; i < rows.length; i++) {
         if (rows[i].gioBatDau && rows[i].gioKetThuc && rows[i].gioKetThuc <= rows[i].gioBatDau) {
           showToast("Giờ kết thúc phải sau giờ bắt đầu.", true); return;
