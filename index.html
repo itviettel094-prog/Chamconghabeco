@@ -1233,14 +1233,25 @@ function themOption(select, text, soThuTu) {
 
     function csMoDanhSachCuaHang(filter) {
       const box = document.getElementById("csDsCuaHang");
-      const ten = Object.keys(cuaHang).sort(function(a, b) { return a.localeCompare(b, "vi"); });
+      const mauCH = {}, dauCH = [], conCH = [];
+      Object.keys(cuaHang).forEach(function(t) {
+        let idx = -1;
+        for (let i = 0; i < UU_TIEN_CH.length; i++) {
+          if (chuanKhoa(UU_TIEN_CH[i].ten) === chuanKhoa(t) && chuanKhoa(UU_TIEN_CH[i].diaChi) === chuanKhoa(cuaHang[t] || "")) { idx = i; break; }
+        }
+        if (idx >= 0) dauCH.push({ t: t, i: idx }); else conCH.push(t);
+      });
+      dauCH.sort(function(a, b) { return a.i - b.i; });
+      conCH.sort(function(a, b) { return a.localeCompare(b, "vi"); });
+      dauCH.forEach(function(x, n) { mauCH[x.t] = MAU_CAU_VONG[n % MAU_CAU_VONG.length]; });
+      const ten = dauCH.map(function(x) { return x.t; }).concat(conCH);
       const f = chuanKhoa(filter || "");
       const loc = ten.filter(function(t) { return !f || chuanKhoa(t).indexOf(f) !== -1; });
       if (!loc.length) { box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:12px;padding:8px">Không tìm thấy cửa hàng nào.</div>'; return; }
       box.innerHTML = loc.map(function(t) {
         return '<label style="display:flex;align-items:center;gap:6px;padding:4px 2px;cursor:pointer;font-size:12px;border-bottom:1px solid #f0f0f0;text-align:left;text-transform:none;font-weight:400">'
           + '<input type="checkbox" class="csCheck" value="' + escHtml(t) + '" ' + (csChon[t] ? "checked" : "") + ' style="width:16px;height:16px;flex:none;padding:0"> '
-          + '<span>' + escHtml(t) + '</span></label>';
+          + '<span' + (mauCH[t] ? ' style="color:' + mauCH[t] + ';font-weight:bold"' : '') + '>' + escHtml(t) + '</span></label>';
       }).join("");
     }
     function csCapNhatDem() {
