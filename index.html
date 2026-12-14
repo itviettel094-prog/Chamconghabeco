@@ -1345,6 +1345,13 @@ function themOption(select, text, soThuTu) {
       if (!ds.length) { showToast("Vui lòng tích chọn ít nhất 1 cửa hàng.", true); return; }
       if (!gbd || !gkt) { showToast("Vui lòng nhập giờ làm việc.", true); return; }
       if (gkt <= gbd) { showToast("Giờ kết thúc phải sau giờ bắt đầu.", true); return; }
+      const coAnh = {};
+      (dsAnh || []).forEach(function(a) { coAnh[a.noiLamViec] = true; });
+      const thieuAnh = ds.filter(function(t) { return !coAnh[t]; });
+      if (thieuAnh.length) {
+        showToast("Còn " + thieuAnh.length + " cửa hàng chưa đính kèm ảnh: " + thieuAnh.join(", ") + ". Mỗi cửa hàng phải có 1 ảnh mới được gửi.", true, 8000);
+        return;
+      }
       const danhSach = ds.map(function(noi) { return { noiLamViec: noi, gioBatDau: gbd, gioKetThuc: gkt }; });
 
       const btn = document.getElementById("btnSubmit");
