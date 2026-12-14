@@ -196,6 +196,10 @@
     #csDsCuaHang { max-height:170px; overflow-y:auto; border:1px solid #d0e8d5; border-radius:8px; padding:4px; margin:4px 0; text-align:left; }
 #modalChoDuyet { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:57; }
 #modalChoDuyet.show { display:flex; }
+#modalChoDuyetSup { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:57; }
+#modalChoDuyetSup.show { display:flex; }
+#modalChoDuyetSup .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
+#dsChoDuyetSup { overflow-y:auto; margin:8px 0; border-top:1px solid var(--border); font-size:13px; padding-top:8px; }
 #modalChoDuyet .box { max-width:480px; max-height:85vh; display:flex; flex-direction:column; }
 #dsChoDuyet { overflow-y:auto; margin:8px 0; border-top:1px solid var(--border); font-size:13px; padding-top:8px; }
 #modalDoiMkOtp { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center; padding:16px; z-index:63; }
@@ -325,7 +329,8 @@
       </div>
       <div class="btnRow">
         <button type="button" id="btnDuyetSup" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">⏳ Duyệt công SUP</button>
-        <button type="button" id="btnXemBangSup" style="display:none;background:#fff;color:#28a745;border:1.5px solid #28a745">📊 Bảng công SUP</button>
+        <button type="button" id="btnChoDuyetSup" class="btnVien">⏳ Chờ duyệt SUP</button>
+        <button type="button" id="btnXemBangSup" class="btnVien">📊 Bảng công SUP</button>
       </div>
 
 
@@ -433,6 +438,18 @@
       <div class="btns">
         <button type="button" class="huy" id="btnLamMoiChoDuyet">🔄 Làm mới</button>
         <button type="button" id="btnDongChoDuyet">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cửa sổ xem chờ duyệt SUP (chỉ xem) -->
+  <div id="modalChoDuyetSup">
+    <div class="box">
+      <h3>Chờ phê duyệt - SUP</h3>
+      <div id="dsChoDuyetSup"></div>
+      <div class="btns">
+        <button type="button" class="huy" id="btnLamMoiChoDuyetSup">🔄 Làm mới</button>
+        <button type="button" id="btnDongChoDuyetSup">Đóng</button>
       </div>
     </div>
   </div>
@@ -1039,7 +1056,7 @@ function themOption(select, text, soThuTu) {
 
     function kichHoatKhoa(lockUntil) {
       localStorage.setItem("cc_lockUntil", String(lockUntil));
-      ["modal", "modalDoiMk", "modalDoiMkOtp", "modalDuyet", "modalDkPG", "modalXemBang", "modalThietBi", "modalOnline", "modalChuongTrinh", "modalQuenMk", "modalChoDuyet"].forEach(function(id) {
+      ["modal", "modalDoiMk", "modalDoiMkOtp", "modalDuyet", "modalDkPG", "modalXemBang", "modalThietBi", "modalOnline", "modalChuongTrinh", "modalQuenMk", "modalChoDuyet", "modalChoDuyetSup", "modalXemBangSup", "modalDuyetSup"].forEach(function(id) {
         const el = document.getElementById(id); if (el) el.classList.remove("show");
       });
       hideProcessingOverlay();
@@ -1388,6 +1405,37 @@ function themOption(select, text, soThuTu) {
       document.getElementById("btnChoDuyet").textContent = "⏳ Chờ phê duyệt" + (n ? " (" + n + ")" : "");
     }
     function kiemTraSoChoDuyet() {
+      let dsPg = null, dsSup = null;
+      function ghep() {
+        if (dsPg === null || dsSup === null) return;
+        capNhatNutChoDuyet(dsPg.length);
+        const nutSup = document.getElementById("btnChoDuyetSup");
+        if (nutSup) nutSup.textContent = "⏳ Chờ duyệt SUP" + (dsSup.length ? " (" + dsSup.length + ")" : "");
+        const tong = dsPg.length + dsSup.length;
+        if (!tong) { hienThongBaoChay("✅ Chưa có yêu cầu nào chờ duyệt."); return; }
+        const itemsPg = dsPg.map(function(r) {
+          return '<span style="color:#28a745;font-weight:bold;">👤 ' + escHtml(r.pg) + '</span>'
+            + ' <span style="color:#6f42c1;font-weight:bold;">🏷️ ' + escHtml(r.chuongTrinh) + '</span>'
+            + (r.thoiGian ? ' <span style="color:#e67e00;font-weight:bold;">⏰ ' + escHtml(r.thoiGian) + '</span>' : '')
+            + ' <span style="color:#555;">(Ngày: ' + escHtml(r.ngay) + ')</span>'
+            + (r.noiLamViec ? ' <span style="color:#0f9e8e;font-weight:bold;">📍 ' + escHtml(r.noiLamViec) + '</span>' : '');
+        });
+        const itemsSup = dsSup.map(function(r) {
+          return '<span style="color:#1976d2;font-weight:bold;">🧑‍💼 SUP ' + escHtml(r.sup) + '</span>'
+            + ' <span style="color:#6f42c1;font-weight:bold;">🏷️ ' + escHtml(r.chuongTrinh) + '</span>'
+            + (r.thoiGian ? ' <span style="color:#e67e00;font-weight:bold;">⏰ ' + escHtml(r.thoiGian) + '</span>' : '')
+            + ' <span style="color:#555;">(Ngày: ' + escHtml(r.ngay) + ')</span>'
+            + (r.noiLamViec ? ' <span style="color:#0f9e8e;font-weight:bold;">📍 ' + escHtml(r.noiLamViec) + '</span>' : '');
+        });
+        hienThongBaoChay('Hệ thống ghi nhận <strong style="color:#dc3545;">' + tong + '</strong> yêu cầu chấm công đang chờ <strong style="color:#dc3545;">admin</strong> phê duyệt (PG: ' + dsPg.length + ', SUP: ' + dsSup.length + ').<span class="marquee-dot">◆</span>'
+          + itemsPg.concat(itemsSup).join('<span class="marquee-dot">◆</span>'));
+      }
+      google.script.run.withSuccessHandler(function(l) { dsPg = l || []; ghep(); })
+        .withFailureHandler(function() { dsPg = []; ghep(); }).layDanhSachChoDuyetCongKhai();
+      google.script.run.withSuccessHandler(function(l) { dsSup = l || []; ghep(); })
+        .withFailureHandler(function() { dsSup = []; ghep(); }).congKhaiLayDanhSachChoDuyetSup();
+    }
+    function kiemTraSoChoDuyet_CU() {
       google.script.run
         .withSuccessHandler(function(list) {
           if (!list || list.length === 0) {
@@ -1412,6 +1460,40 @@ function themOption(select, text, soThuTu) {
     }
     kiemTraSoChoDuyet();
     setInterval(kiemTraSoChoDuyet, 120000);
+
+    // ===== NÚT "CHỜ DUYỆT SUP" (chỉ xem) =====
+    (function() {
+      const modalCDS = document.getElementById("modalChoDuyetSup");
+      const dsCDS = document.getElementById("dsChoDuyetSup");
+      function taiDsChoDuyetSupXem() {
+        dsCDS.textContent = "Đang tải...";
+        google.script.run
+          .withSuccessHandler(function(list) {
+            if (!list || !list.length) { dsCDS.textContent = "✅ Không có yêu cầu SUP nào đang chờ duyệt."; return; }
+            dsCDS.innerHTML = '<div style="text-align:center;font-weight:700;color:#dc3545;margin-bottom:6px">'
+              + list.length + ' yêu cầu SUP đang chờ admin phê duyệt</div>'
+              + list.map(function(r, i) {
+                return '<div class="tbCard">'
+                  + '<div style="font-weight:700;color:#28a745">' + (i + 1) + '. 🧑‍💼 SUP ' + escHtml(r.sup) + '</div>'
+                  + '<div>🏷️ ' + escHtml(r.chuongTrinh) + '</div>'
+                  + '<div>📅 ' + escHtml(r.ngay) + (r.gio ? ' · ⏰ ' + escHtml(r.gio) : '') + '</div>'
+                  + '<div>📍 ' + escHtml(r.noiLamViec) + '</div>'
+                  + (r.thoiGian ? '<div class="tbSub">Gửi lúc: ' + escHtml(r.thoiGian) + '</div>' : '')
+                  + '</div>';
+              }).join("");
+          })
+          .withFailureHandler(function(err) { dsCDS.textContent = ""; showToast("Lỗi: " + err.message, true); })
+          .congKhaiLayDanhSachChoDuyetSup();
+      }
+      document.getElementById("btnChoDuyetSup").addEventListener("click", function() {
+        modalCDS.classList.add("show"); taiDsChoDuyetSupXem();
+      });
+      document.getElementById("btnLamMoiChoDuyetSup").addEventListener("click", function() {
+        taiDsChoDuyetSupXem(); showPill("🔄", "Đã làm mới danh sách!", "", 2000);
+      });
+      document.getElementById("btnDongChoDuyetSup").addEventListener("click", function() { modalCDS.classList.remove("show"); });
+      modalCDS.addEventListener("click", function(e) { if (e.target === modalCDS) modalCDS.classList.remove("show"); });
+    })();
 
     // ===== NÚT "CHỜ PHÊ DUYỆT" (chỉ xem) =====
     const modalChoDuyet = document.getElementById("modalChoDuyet");
@@ -1599,7 +1681,7 @@ function themOption(select, text, soThuTu) {
       document.getElementById("btnThietBi").style.display = bat ? "block" : "none";
       document.getElementById("btnOnline").style.display = bat ? "block" : "none";
       document.getElementById("btnDuyetSup").style.display = bat ? "block" : "none";
-      document.getElementById("btnXemBangSup").style.display = bat ? "block" : "none";
+      document.getElementById("btnChoDuyetSup").style.display = bat ? "none" : "";
       document.getElementById("btnChuongTrinh").style.display = bat ? "block" : "none";
       document.getElementById("btnLichApp").style.display = bat ? "block" : "none";
       const lkDMK = document.getElementById("linkDoiMkAdmin");
@@ -3717,7 +3799,7 @@ function xbSpecBang(b) {
           xsTaiBang(xsSelect.value);
         })
         .withFailureHandler(function(err) { xsNoiDung.textContent = ""; showToast("Lỗi: " + err.message, true); })
-        .adminLayDanhSachBangCongSup(adminToken);
+        [adminToken ? "adminLayDanhSachBangCongSup" : "congKhaiLayDanhSachBangCongSup"](...(adminToken ? [adminToken] : []));
     }
 
     function xsTaiBang(ten) {
@@ -3730,7 +3812,7 @@ function xbSpecBang(b) {
           xsVeDanhSach();
         })
         .withFailureHandler(function(err) { xsNoiDung.textContent = ""; showToast("Lỗi: " + err.message, true); })
-        .adminLayBangCongSup(adminToken, ten);
+        [adminToken ? "adminLayBangCongSup" : "congKhaiLayBangCongSup"](...(adminToken ? [adminToken, ten] : [ten]));
     }
 
     function xsVeDanhSach() {
@@ -3861,10 +3943,10 @@ function xbSpecBang(b) {
         .withSuccessHandler(function(res) {
           hideProcessingOverlay();
           if (!res.ok) { showToast(res.message, true); return; }
-          xsVeChiTiet(res); anhSupThemMuc(res);
+          xsVeChiTiet(res); if (adminToken) anhSupThemMuc(res);
         })
         .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
-        .adminLayChiTietCongSup(adminToken, xsBang.ten, r.sup);
+        [adminToken ? "adminLayChiTietCongSup" : "congKhaiLayChiTietCongSup"](...(adminToken ? [adminToken, xsBang.ten, r.sup] : [xsBang.ten, r.sup]));
     });
 
     document.getElementById("btnXemBangSup").addEventListener("click", function() {
