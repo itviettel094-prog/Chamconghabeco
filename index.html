@@ -1180,15 +1180,15 @@ function themOption(select, text, soThuTu) {
         const img = new Image();
         img.onload = function() {
           let w = img.naturalWidth, h = img.naturalHeight;
-          const k = Math.min(1, 1280 / Math.max(w, h));
+          const cl = (document.getElementById("anhChatLuong")?.value || "2048|0.85").split("|"); const k = Math.min(1, Number(cl[0]) / Math.max(w, h));
           w = Math.round(w * k); h = Math.round(h * k);
           const c = document.createElement("canvas");
           c.width = w; c.height = h;
           const g = c.getContext("2d");
           g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
-          g.drawImage(img, 0, 0, w, h);
+          g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, h);
           URL.revokeObjectURL(url);
-          ok(c.toDataURL("image/jpeg", 0.75).split(",")[1]);
+          const gioiHan = Math.min(6000000, Math.floor(30000000 / Math.max(1, Object.keys(csChon).length))); let q = Number(cl[1]), b64 = c.toDataURL("image/jpeg", q).split(",")[1]; while (b64.length > gioiHan && c.width > 800) { if (q > 0.86) { q -= 0.05; } else { c.width = Math.round(c.width * 0.85); c.height = Math.round(c.height * 0.85); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); } b64 = c.toDataURL("image/jpeg", q).split(",")[1]; } ok(b64);
         };
         img.onerror = function() { URL.revokeObjectURL(url); loi(new Error("Không đọc được ảnh: " + file.name)); };
         img.src = url;
@@ -1217,7 +1217,7 @@ function themOption(select, text, soThuTu) {
       if (!ten.length) { Object.keys(anhEl).forEach(function(k) { delete anhEl[k]; }); }
       let box = document.getElementById("anhList");
       if (!box) {
-        wrap.innerHTML = '<label id="anhLabel">Ảnh đính kèm (mỗi cửa hàng 1 ảnh)</label><div id="anhList"></div>';
+        wrap.innerHTML = '<label>Chất lượng ảnh</label><select id="anhChatLuong"><option value="1600|0.75">Trung bình (nhẹ, gửi nhanh)</option><option value="2048|0.85" selected>Nét (khuyên dùng)</option><option value="3200|0.95">Sắc nét (nặng, gửi lâu)</option></select><label id="anhLabel">Ảnh đính kèm (mỗi cửa hàng 1 ảnh)</label><div id="anhList"></div>';
         box = document.getElementById("anhList");
       }
       document.getElementById("anhLabel").style.display = ten.length ? "" : "none";
@@ -1369,7 +1369,7 @@ function themOption(select, text, soThuTu) {
           showToast("📡🚫 Không có kết nối Internet! Vui lòng kiểm tra lại.", true);
           return;
         }
-        updateProcessingOverlayMsg("Đang gửi chấm công SUP (" + danhSach.length + " cửa hàng)...");
+        updateProcessingOverlayMsg("Đang gửi chấm công SUP (" + danhSach.length + " cửa hàng)..."); clearTimeout(window._poTimer); window._poTimer = setTimeout(hideProcessingOverlay, 360000);
         google.script.run
           .withSuccessHandler(function(res) {
             hideProcessingOverlay(); moLai();
@@ -1379,7 +1379,7 @@ function themOption(select, text, soThuTu) {
               document.getElementById("pg").innerHTML = '<option value="">-- Chọn SUP trước --</option>';
               datCheDoSup(false);
               showToast("✅ " + res.message);
-              showPill("🧮", "Đã gửi chấm công SUP: <b>" + escHtml(sup) + "</b>", "pill-blue", 3000);
+              showPill("🧮", "Đã gửi chấm công SUP: <b>" + escHtml(sup) + "</b>", "pill-blue", 3000); hienToastDungLuong(res.dungLuong, sup);
             } else { showToast(res.message, true); }
           })
           .withFailureHandler(function(err) {
@@ -4024,7 +4024,7 @@ function xbSpecBang(b) {
         .withSuccessHandler(function(res) {
           hideProcessingOverlay();
           if (!res.ok) { showToast(res.message, true); return; }
-          xsVeChiTiet(res); if (adminToken) anhSupThemMuc(res);
+          xsVeChiTiet(res); if (adminToken) { anhSupThemMuc(res); hienToastDungLuong(res.dungLuong, res.sup); }
         })
         .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
         [adminToken ? "adminLayChiTietCongSup" : "congKhaiLayChiTietCongSup"](...(adminToken ? [adminToken, xsBang.ten, r.sup] : [xsBang.ten, r.sup]));
@@ -4060,6 +4060,25 @@ function xbSpecBang(b) {
         .withFailureHandler(function(err) { hideProcessingOverlay(); showToast("Lỗi: " + err.message, true); })
         .adminSuaNgayCong(adminToken, xbChiTiet.tenSheet, xbChiTiet.sup, xbChiTiet.pg, snDangSua.ngayCu, ngayMoi, noiMoi, gioBD, gioKT);
     });
-  </script>
+  function hienToastDungLuong(d, sup) {
+  if (!d) return;
+  let msg = "📦 Báo cáo tháng của " + sup + "\nĐã dùng: " + d.dung.toFixed(1) + " MB / 50 MB\nCòn lại: " + d.con.toFixed(1) + " MB";
+  let mau = "";
+  if (d.loi) {
+    msg += "\n⛔ Lần xuất .pptx gần nhất bị LỖI (số MB trên là của lần xuất thành công trước). Hãy tải tay từ Google Slides.";
+    mau = "#dc3545";
+  } else if (d.con <= 5) {
+    msg += "\n⛔ Sắp đầy! File .pptx có thể không tự cập nhật nữa.";
+    mau = "#dc3545";
+  } else if (d.con <= 15) {
+    msg += "\n⚠️ Còn dưới 15 MB, nên chuẩn bị tải file về.";
+    mau = "#e67e00";
+  } else {
+    msg += "\nℹ️ Khi vượt 50 MB, file .pptx sẽ không tự cập nhật được nữa.";
+  }
+  showToast(msg, false, 9000);
+  if (mau) document.getElementById("toastBox").lastChild.style.backgroundColor = mau;
+}
+</script>
 </body>
 </html>
