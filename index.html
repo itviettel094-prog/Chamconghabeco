@@ -1378,7 +1378,7 @@ function themOption(select, text, soThuTu) {
               document.getElementById("ngay").value = ngay;
               document.getElementById("pg").innerHTML = '<option value="">-- Chọn SUP trước --</option>';
               datCheDoSup(false);
-              showToast("✅ " + res.message);
+              showToast("✅ " + res.message, false, 9000);
               showPill("🧮", "Đã gửi chấm công SUP: <b>" + escHtml(sup) + "</b>", "pill-blue", 3000); hienToastDungLuong(res.dungLuong, sup);
             } else { showToast(res.message, true); }
           })
@@ -1623,7 +1623,7 @@ function themOption(select, text, soThuTu) {
           document.getElementById("pg").innerHTML = '<option value="">-- Chọn SUP trước --</option>';
           document.getElementById("diaChi").value = "";
           kiemTraSoChoDuyet();
-          showToast("✅ " + res.message);
+          showToast("✅ " + res.message, false, 9000);
           showPill("📝", "Đã gửi chấm công, chờ admin duyệt", "pill-blue", 3000);
         } else {
           showToast(res.message, true);
@@ -1891,7 +1891,7 @@ function themOption(select, text, soThuTu) {
           if (res.ok) {
             modalDoiMk.classList.remove("show");
             batCheDoAdmin(true);
-            showToast("✅ " + res.message);
+            showToast("✅ " + res.message, false, 9000);
           } else { showToast(res.message, true); }
         })
         .withFailureHandler(function(err) {
@@ -1966,7 +1966,7 @@ function themOption(select, text, soThuTu) {
           if (res.ok) {
             modalDMO.classList.remove("show");
             ["dmoMa", "dmoMk1", "dmoMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
-            showToast("✅ " + res.message);
+            showToast("✅ " + res.message, false, 9000);
             showPill("🔑", "Đã đổi mật khẩu admin", "pill-blue", 3000);
           } else {
             showToast(res.message, true);
@@ -2029,7 +2029,7 @@ function themOption(select, text, soThuTu) {
           if (res.ok) {
             modalQMK.classList.remove("show");
             ["qmkMa", "qmkMk1", "qmkMk2"].forEach(function(id) { document.getElementById(id).value = ""; });
-            showToast("✅ " + res.message);
+            showToast("✅ " + res.message, false, 9000);
             showPill("🔑", "Đã đặt lại mật khẩu admin", "pill-blue", 3000);
             moModalDangNhap();
           } else if (res.locked) {
@@ -3503,7 +3503,7 @@ function xbSpecBang(b) {
             if (res.ok) {
               modalDkPG.classList.remove("show");
               napLaiDuLieuForm();
-              showToast("✅ " + res.message);
+              showToast("✅ " + res.message, false, 9000);
               showPill("👤", "Đã thêm PG: <b>" + escHtml(f.pg) + "</b>", "", 3000);
             } else { showToast(res.message, true); }
           })
@@ -4118,7 +4118,7 @@ function xbSpecBang(b) {
       const img = new Image(), url = URL.createObjectURL(f);
       img.onload = function () {
         const c = document.createElement("canvas");
-        c.width = 900; c.height = 1025;
+        const s = Math.min(1, 1280 / Math.max(img.width, img.height)); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
         const k = Math.min(c.width / img.width, c.height / img.height);
         const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, (c.width - img.width * k) / 2, (c.height - img.height * k) / 2, img.width * k, img.height * k);
         URL.revokeObjectURL(url);
