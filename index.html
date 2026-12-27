@@ -1563,7 +1563,7 @@ function themOption(select, text, soThuTu) {
     document.getElementById("form").addEventListener("submit", function(e) {
       e.preventDefault();
       if (dangGui) return;
-      if (window.cheDoSup) { guiFormSup(); return; }
+      if (window.cheDoSup) { guiFormSup(); return; } if (!window.duAnhPG()) return;
       dangGui = true;
 
       const btn = document.getElementById("btnSubmit");
@@ -1581,7 +1581,7 @@ function themOption(select, text, soThuTu) {
         chuongTrinh: document.getElementById("chuongTrinh").value,
         noiLamViec: document.getElementById("noiLamViec").value,
         ngay: document.getElementById("ngay").value,
-        adminToken: adminToken,
+        adminToken: adminToken, anh: window.layAnhPG(),
         ghiChu: document.getElementById("ghiChu").value.trim(),
         gioBatDau: document.getElementById("gioBatDau").value,
         gioKetThuc: document.getElementById("gioKetThuc").value
@@ -4079,6 +4079,89 @@ function xbSpecBang(b) {
   showToast(msg, false, 9000);
   if (mau) document.getElementById("toastBox").lastChild.style.backgroundColor = mau;
 }
+</script>
+<script>
+(function () {
+  let bat = false, anh = [null, null];
+  const form = document.getElementById("form");
+
+  const hop = document.createElement("div");
+  hop.style.display = "none";
+  hop.innerHTML = '<label>Bắt buộc 2 ảnh</label><div class="row">' + [1, 2].map(function (i) {
+    return '<div><label style="border:1px dashed #28a745;border-radius:8px;aspect-ratio:7/8;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;margin:0">'
+      + '<span style="text-align:center">' + ["📷 Check in / Check out", "🛒 Ảnh bán hàng đẹp nhất"][i - 1] + '</span><img style="display:none;width:100%;height:100%;object-fit:cover">'
+      + '<input type="file" accept="image/*" style="display:none"></label></div>';
+  }).join("") + '</div>';
+  form.insertBefore(hop, document.getElementById("ghiChu").previousElementSibling);
+
+  const gat = document.createElement("div");
+  gat.style.cssText = "display:flex;align-items:center;gap:5px";
+  gat.innerHTML = '<span>Ảnh PG</span><label class="sw" style="width:32px;height:18px"><input type="checkbox"><span class="sl"></span></label>';
+  document.getElementById("toggleWrap").appendChild(gat);
+  const nut = gat.querySelector("input");
+
+  function laPG() { return bat && !window.cheDoSup; }
+  function hien() { hop.style.display = laPG() ? "" : "none"; }
+  function xoa() {
+    anh = [null, null];
+    hop.querySelectorAll("input").forEach(function (f) { f.value = ""; });
+    hop.querySelectorAll("img").forEach(function (m) { m.style.display = "none"; });
+    hop.querySelectorAll("span").forEach(function (s) { s.style.display = ""; });
+  }
+
+  // Cắt giữa ảnh đúng tỉ lệ khung slide để 2 ảnh luôn bằng nhau
+  hop.querySelectorAll("input").forEach(function (inp, i) {
+    inp.addEventListener("change", function () {
+      const f = inp.files[0];
+      if (!f) return;
+      anh[i] = null;
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () {
+        const c = document.createElement("canvas");
+        c.width = 900; c.height = 1025;
+        const k = Math.max(c.width / img.width, c.height / img.height);
+        c.getContext("2d").drawImage(img, (c.width - img.width * k) / 2, (c.height - img.height * k) / 2, img.width * k, img.height * k);
+        URL.revokeObjectURL(url);
+        const data = c.toDataURL("image/jpeg", 0.85);
+        anh[i] = data.split(",")[1];
+        const m = inp.parentNode.querySelector("img");
+        m.src = data; m.style.display = "";
+        inp.parentNode.querySelector("span").style.display = "none";
+      };
+      img.onerror = function () { showToast("Không đọc được ảnh này, hãy chọn ảnh khác.", true); };
+      img.src = url;
+    });
+  });
+
+  window.layAnhPG = function () { return laPG() ? anh.slice() : []; };
+  window.duAnhPG = function () {
+    if (!laPG() || (anh[0] && anh[1])) return true;
+    showToast(!anh[0] ? "Thiếu ảnh check in / check out." : "Thiếu ảnh bán hàng đẹp nhất.", true);
+    return false;
+  };
+
+  function tai() {
+    if (!window.CC_UT) return;
+    google.script.run.withSuccessHandler(function (r) {
+      bat = r.bat; nut.checked = bat; hien();
+    }).trangThaiAnhPG();
+  }
+  nut.addEventListener("change", function () {
+    const moi = nut.checked;
+    google.script.run
+      .withSuccessHandler(function (r) {
+        if (!r.ok) { nut.checked = !moi; showToast(r.message, true); return; }
+        bat = moi; hien();
+        showPill("📷", moi ? "PG phải đính kèm ảnh" : "Đã tắt ảnh PG", "pill-blue", 2500);
+      })
+      .withFailureHandler(function (e) { nut.checked = !moi; showToast("Lỗi: " + e.message, true); })
+      .adminDatAnhPG(adminToken, moi);
+  });
+  document.addEventListener("change", function (e) { if (e.target.id === "pg" || e.target.id === "sup") hien(); });
+  form.addEventListener("reset", function () { xoa(); setTimeout(hien, 0); });
+  tai();
+  setInterval(tai, 60000);
+})();
 </script>
 </body>
 </html>
