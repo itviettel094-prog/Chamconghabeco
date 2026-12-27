@@ -1160,6 +1160,11 @@ function themOption(select, text, soThuTu) {
       document.getElementById("verStrip").innerHTML = "Phiên bản: <b>" + v.version + "</b> - Cập nhật lúc (" + v.dateStr + ")";
     }).layThongTinPhienBan();
 
+    function layTTAnh(f) {
+      return f.arrayBuffer().then(function (buf) { return crypto.subtle.digest("SHA-256", buf); }).then(function (h) {
+        return { ten: f.name, ma: Array.from(new Uint8Array(h)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("") };
+      });
+    }
     window.cheDoSup = false;
     let csChon = {};
 
@@ -1205,7 +1210,7 @@ function themOption(select, text, soThuTu) {
         if (!ds[i].noi) return Promise.reject(new Error("Vui lòng chọn cửa hàng cho từng ảnh đính kèm."));
       }
       return Promise.all(ds.map(function(x) {
-        return anhNen(x.f).then(function(b64) { return { noiLamViec: x.noi, data: b64 }; });
+        return Promise.all([anhNen(x.f), layTTAnh(x.f)]).then(function(r) { return { noiLamViec: x.noi, data: r[0], ten: r[1].ten, ma: r[1].ma }; });
       }));
     }
 
@@ -1249,7 +1254,7 @@ function themOption(select, text, soThuTu) {
         if (f) ds.push({ f: f, noi: t });
       });
       return Promise.all(ds.map(function(x) {
-        return anhNen(x.f).then(function(b64) { return { noiLamViec: x.noi, data: b64 }; });
+        return Promise.all([anhNen(x.f), layTTAnh(x.f)]).then(function(r) { return { noiLamViec: x.noi, data: r[0], ten: r[1].ten, ma: r[1].ma }; });
       }));
     }
 
@@ -1581,7 +1586,7 @@ function themOption(select, text, soThuTu) {
         chuongTrinh: document.getElementById("chuongTrinh").value,
         noiLamViec: document.getElementById("noiLamViec").value,
         ngay: document.getElementById("ngay").value,
-        adminToken: adminToken, anh: window.layAnhPG(),
+        adminToken: adminToken, anh: window.layAnhPG(), anhTT: window.layTTAnhPG(),
         ghiChu: document.getElementById("ghiChu").value.trim(),
         gioBatDau: document.getElementById("gioBatDau").value,
         gioKetThuc: document.getElementById("gioKetThuc").value
@@ -4114,7 +4119,7 @@ function xbSpecBang(b) {
     inp.addEventListener("change", function () {
       const f = inp.files[0];
       if (!f) return;
-      anh[i] = null;
+      anh[i] = null; inp.tt = null; layTTAnh(f).then(function (x) { if (inp.files[0] === f) inp.tt = x; });
       const img = new Image(), url = URL.createObjectURL(f);
       img.onload = function () {
         const c = document.createElement("canvas");
@@ -4135,8 +4140,13 @@ function xbSpecBang(b) {
 
   hop.querySelector("#pgChatLuong").addEventListener("change", function () { hop.querySelectorAll('input[type="file"]').forEach(function (f) { f.dispatchEvent(new Event("change")); }); });
   window.layAnhPG = function () { return laPG() ? anh.slice() : []; };
+  window.layTTAnhPG = function () { return laPG() ? Array.from(hop.querySelectorAll('input[type="file"]')).map(function (f) { return f.tt; }) : []; };
   window.duAnhPG = function () {
-    if (!laPG() || (anh[0] && anh[1])) return true;
+    if (!laPG()) return true;
+    if (anh[0] && anh[1]) {
+      if (window.layTTAnhPG().every(Boolean)) return true;
+      showToast("Đang kiểm tra ảnh, bấm gửi lại sau vài giây.", true); return false;
+    }
     showToast(!anh[0] ? "Thiếu ảnh check in / check out." : "Thiếu ảnh bán hàng đẹp nhất.", true);
     return false;
   };
